@@ -608,7 +608,7 @@ Consider exponential smoothing only if it beats this baseline in backtests. Cons
 ## 13. Docker development and versions
 
 - **Daily work:** PostgreSQL in Docker; Spring Boot on port 8080 and Vite on 5173 run directly on Windows. Vite forwards `/api` to the backend.
-- **Full demo:** Nginx, backend and PostgreSQL all run through Compose.
+- **Full demo:** Nginx, backend and PostgreSQL all run through `compose.demo.yaml` ([decision record 11](adr/0011-demo-and-browser-tests.md)).
 - PostgreSQL uses a named volume, a health check and a port bound to `127.0.0.1`.
 - The backend also listens only on `127.0.0.1`. The Docker demo sets `SERVER_ADDRESS=0.0.0.0` inside its container.
 - Keep the project on the Windows drive while its tools run on Windows. Move it into WSL only if the tools move too.
@@ -640,6 +640,7 @@ Essential: JPA, Flyway, Spring Security and Testcontainers. The others are usefu
 **Checks on each pull request**
 - Backend: compile, tests, migrations, module boundaries
 - Frontend: lint, type-check, tests, build
+- End-to-end: build the demo images, then the core journeys in Chromium
 - Security: Dependabot, dependency review, CodeQL, secret scanning with push protection
 
 **Workflow:** protected `main`, short branches, small pull requests, and messages such as `feat: issue invoice with tax snapshot`.

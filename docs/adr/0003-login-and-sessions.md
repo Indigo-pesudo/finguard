@@ -48,6 +48,6 @@ limiting. This record fixes the details.
   proves that a user owns their address.
 - An attacker with many network addresses gets five guesses from each one.
 - Behind a proxy, every request seems to come from the proxy's address, so users would share one
-  limit. This already happens in development through Vite. The Docker demo in Phase 7 must pass on
-  the real address and trust it only from the proxy.
+  limit. This already happens in development through Vite. In the Docker demo, Nginx passes on
+  the real address: see [decision record 11](0011-demo-and-browser-tests.md).
 - Logging in and out is not in the audit log, which arrives in Phase 2.

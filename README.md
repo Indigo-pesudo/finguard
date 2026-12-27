@@ -3,13 +3,66 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 6, expenses and reports.** You can register, run several businesses, give members roles, see
-> who changed what, keep customers and vendors, set up tax rates, and draft, issue, print and
-> void invoices, record payments and expenses, and see on a dashboard
-> what came in, what went out and what is still owed.
+> **Status: MVP complete.** Later phases may add alerts and forecasts. FinGuard is not hosted anywhere: you run it on
+> your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
+
+![The dashboard: money in and out, what customers owe, and who is late](docs/images/dashboard.png)
+
+- **Invoices** with GST, that never change once issued, and that you can print or save as a PDF
+- **Payments** that can cover several invoices, and are reversed instead of deleted
+- **Expenses** by category, with their due dates
+- **A dashboard** of what came in, what went out and what is still owed
+- **Several businesses**, with Owner, Accountant and Viewer roles, and a log of who changed what
+
+## Try it
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/), running, and Git. The commands are for
+PowerShell. On macOS or Linux, use `cp` instead of `Copy-Item`.
+
+```powershell
+git clone https://github.com/Indigo-pesudo/finguard.git
+cd finguard
+Copy-Item .env.example .env
+docker compose -f compose.demo.yaml up -d --build --wait
+```
+
+The first start takes several minutes, because it downloads and builds everything. Then open <http://127.0.0.1:8088>.
+Only your own computer can reach it.
+
+**A tour of about five minutes.** Use invented details only.
+
+1. **Create an account**, then choose **Add a business**. Pick the GST status "Regular" and use the GSTIN
+   `27AAPFU0939F1ZV` with the state Maharashtra to see GST on invoices.
+2. **Tax rates:** add "GST 18%" with 18 percent, valid from 1 April 2026.
+3. **Contacts:** add a customer in Maharashtra.
+4. **Invoices:** create one for that customer, save the draft, then issue it. It now has a number and is locked.
+5. On the invoice, choose **Record a payment** and enter less than the total. The rest is still owed.
+6. **Expenses:** record one, then mark it as paid.
+7. **Dashboard:** compare the figures with what you entered.
+8. **Payments:** open the payment and reverse it. The dashboard now lists it under Corrections.
+
+To see the roles, create a second account in a private window and add its email under **Members**.
+
+- **Stop and keep your data:** `docker compose -f compose.demo.yaml down`
+- **Stop and permanently delete the demo's data:** `docker compose -f compose.demo.yaml down -v`
+
+The demo has its own database, separate from the one for development.
+
+![An issued tax invoice with CGST and SGST](docs/images/invoice.png)
+
+## Known limits
+
+- **Not for real financial data.** FinGuard is not GST-compliant accounting software, and there are no backups.
+- **No password reset or email verification.** Someone who forgets their password cannot get back in.
+- **No TDS.** If a customer deducts tax before paying, the invoice stays partly paid.
+- **No credit notes, input tax credit, vendor refunds, part payments of expenses or bill uploads.**
+- **No profit figure, charts or exports.** The dashboard shows cash movement, not profit.
+- **Not ready for the internet.** The demo has no HTTPS. Hosting it needs its own review.
+
+The [decision records](docs/adr) explain the limits of each part.
 
 ## Technology
 
@@ -17,7 +70,7 @@ be used with real financial data.
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui
 - **Database:** PostgreSQL 18
 
-## What you need
+## Develop: what you need
 
 - JDK 25, with `JAVA_HOME` set
 - Node.js 26
@@ -80,6 +133,17 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+**Browser tests** run the main journeys against the demo, which must be running. If you changed the code, start the
+demo again with `--build` first.
+
+```powershell
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Each run creates five accounts, and one address can create 20 in 15 minutes. After more than that, delete the demo's data.
 
 ## Database changes
 
@@ -188,6 +252,7 @@ tests fail with `invalid value for parameter "TimeZone": "Asia/Calcutta"`, add
   when the database volume is first created. After changing `.env`, delete the local data with
   the command above and start again.
 - **Port 5432 is in use:** change `POSTGRES_PORT` in `.env`.
+- **Port 8088 is in use:** add `DEMO_PORT=8090` to `.env`, or another free port.
 - **Tests cannot find Docker:** start Docker Desktop and wait until it is ready.
 
 ## Project layout
@@ -198,6 +263,8 @@ tests fail with `invalid value for parameter "TimeZone": "Asia/Calcutta"`, add
 - `docs/adr/`: decision records
 - `.github/`: CI and dependency updates
 - `compose.yaml`, `docker/`: local PostgreSQL and its roles
+- `compose.demo.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`: the demo
+- `frontend/e2e/`: browser tests
 
 ## Licence
 

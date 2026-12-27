@@ -20,6 +20,17 @@ updates:
       frontend-minor-and-patch:
         update-types: [minor, patch]
 
+  # The images of the demo. A new major version of Java or Node needs a decision first.
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
