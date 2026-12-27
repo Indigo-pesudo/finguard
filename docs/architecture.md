@@ -162,7 +162,7 @@ The interface may preview totals, but the backend's calculation is always final.
 **Access and setup**
 - `organizations`: the tenant itself; legal name, address, state code, GST status, optional GSTIN, invoice prefix, round-off setting
 - `memberships`: user and role
-- `contacts`: name, customer and/or vendor flag, optional GSTIN, state, address
+- `contacts`: name, customer and/or vendor flag, optional GSTIN, state, optional address, archived time ([decision record 5](adr/0005-contacts-and-generated-types.md))
 - `tax_rates`: name, treatment (taxable, nil-rated, exempt), effective dates, active flag
 - `tax_rate_components`: intra-state or inter-state, tax type, percentage
 
@@ -448,6 +448,9 @@ Base path: `/api/v1`
 - `GET, POST /organizations`
 - `GET, PUT /organizations/{orgId}` (`PUT` is Owner only and sends the version it is based on)
 - `GET, POST /organizations/{orgId}/members`; `PUT, DELETE /organizations/{orgId}/members/{userId}` (changes are Owner only)
+- `GET, POST /organizations/{orgId}/contacts?search=&type=CUSTOMER&archived=false&page=0`
+- `GET, PUT /organizations/{orgId}/contacts/{id}` (`PUT` sends the version it is based on)
+- `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
 - `GET /states` (names and GST codes for forms)
 - `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0`
 - `POST /organizations/{orgId}/invoices`
@@ -616,7 +619,8 @@ Consider exponential smoothing only if it beats this baseline in backtests. Cons
 - **Phase 0:** Spring Data JPA, Flyway, Testcontainers, Spring Boot Actuator (health check only), React Router, TanStack Query
 - **Phase 1:** Spring Security, Spring Session JDBC, Spring Boot Validation
 - **Phase 2:** Spring Modulith, for boundary tests only
-- **Phase 3:** OpenAPI types, React Hook Form, Zod
+- **Phase 3:** OpenAPI types (`openapi-typescript`, and `springdoc-openapi` for tests only)
+- **Phase 4:** React Hook Form, Zod
 - **Phase 7:** Playwright
 
 Essential: JPA, Flyway, Spring Security and Testcontainers. The others are useful but replaceable.
