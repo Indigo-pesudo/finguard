@@ -5,13 +5,33 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import { GuestsOnly, RequireLogin } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { ActivityPage } from '@/features/organizations/ActivityPage'
+import { BusinessLayout } from '@/features/organizations/BusinessLayout'
+import { DetailsPage } from '@/features/organizations/DetailsPage'
+import { MembersPage } from '@/features/organizations/MembersPage'
+import { NewBusinessPage } from '@/features/organizations/NewBusinessPage'
 
 export const routes: RouteObject[] = [
   {
     path: '/',
     Component: Layout,
     children: [
-      { Component: RequireLogin, children: [{ index: true, Component: HomePage }] },
+      {
+        Component: RequireLogin,
+        children: [
+          { index: true, Component: HomePage },
+          { path: 'businesses/new', Component: NewBusinessPage },
+          {
+            path: 'businesses/:businessId',
+            Component: BusinessLayout,
+            children: [
+              { index: true, Component: DetailsPage },
+              { path: 'members', Component: MembersPage },
+              { path: 'activity', Component: ActivityPage },
+            ],
+          },
+        ],
+      },
       {
         Component: GuestsOnly,
         children: [

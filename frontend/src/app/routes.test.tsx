@@ -1,50 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { routes } from '@/app/routes'
+import { screen, waitFor } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { answers, asha, changes, click, heading, notLoggedIn, renderAt, type, installFakeApi } from '@/test/fakeApi'
 
-const asha = { id: '1', email: 'asha@example.com', displayName: 'Asha Rao' }
-const notLoggedIn = { status: 401, body: { code: 'NOT_LOGGED_IN', detail: 'Log in to continue.' } }
-
-type Answer = { status: number; body?: unknown }
-let answers: Record<string, Answer | (() => Answer)>
-let requests: { method: string; path: string; body?: unknown; csrf: string | null }[]
-
-beforeEach(() => {
-  answers = { 'GET /auth/me': notLoggedIn }
-  requests = []
-  document.cookie = 'XSRF-TOKEN=token-1'
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    const method = init.method ?? 'GET'
-    const path = url.replace('/api/v1', '')
-    const csrf = new Headers(init.headers).get('X-XSRF-TOKEN')
-    requests.push({ method, path, csrf, body: init.body ? JSON.parse(init.body as string) : undefined })
-    const found = answers[`${method} ${path}`]
-    if (!found) throw new TypeError('Failed to fetch')
-    const { status, body } = typeof found === 'function' ? found() : found
-    return new Response(body === undefined ? null : JSON.stringify(body), { status })
-  })
-})
-
-afterEach(() => vi.unstubAllGlobals())
-
-function renderAt(path: string) {
-  const queryClient = new QueryClient()
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
-  return { queryClient, router }
-}
-
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-const heading = (name: string) => screen.findByRole('heading', { name })
-const posts = () => requests.filter((request) => request.method === 'POST')
+installFakeApi()
 
 test('sends visitors to the login page, then back after logging in', async () => {
   answers['POST /auth/login'] = { status: 200, body: asha }
@@ -57,7 +15,7 @@ test('sends visitors to the login page, then back after logging in', async () =>
 
   await heading('Welcome, Asha Rao')
   expect(router.state.location.search).toBe('?tab=1')
-  expect(posts()).toEqual([
+  expect(changes()).toEqual([
     {
       method: 'POST',
       path: '/auth/login',
@@ -93,7 +51,7 @@ test('fetches a CSRF token before posting when there is none', async () => {
   click('Log in')
 
   await heading('Welcome, Asha Rao')
-  expect(posts()[0]?.csrf).toBe('token-2')
+  expect(changes()[0]?.csrf).toBe('token-2')
 })
 
 test('registers and opens the home page', async () => {
