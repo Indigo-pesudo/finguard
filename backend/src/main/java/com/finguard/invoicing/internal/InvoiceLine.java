@@ -101,6 +101,11 @@ class InvoiceLine {
                 tax.taxableAmount(), tax.amount())));
     }
 
+    InvoiceDetails.Line details() {
+        return new InvoiceDetails.Line(description, hsnSac, quantity.toPlainString(), unit, unitPrice.toPlainString(),
+                discountType, discountValue == null ? null : discountValue.toPlainString(), taxRateId);
+    }
+
     /** One readable line for the audit log, with everything a user can change. */
     String summary() {
         var text = new StringBuilder(description);

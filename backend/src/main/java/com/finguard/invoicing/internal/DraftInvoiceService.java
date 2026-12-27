@@ -5,24 +5,23 @@ import com.finguard.audit.AuditLog.Change;
 import com.finguard.contacts.ContactDirectory;
 import com.finguard.contacts.ContactDirectory.ContactSummary;
 import com.finguard.invoicing.internal.InvoiceResponse.InvoicePage;
-import com.finguard.shared.ApiException;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Creates, changes and deletes drafts. Each change locks the invoice and is saved with its audit event. */
+/** Shows invoices, and creates, changes and deletes drafts. Each change locks the invoice and is saved with its audit event. */
 @Service
 class DraftInvoiceService {
 
     static final int PAGE_SIZE = 50;
-    private static final String RECORD_TYPE = "INVOICE";
+    static final String RECORD_TYPE = "INVOICE";
 
     private final InvoiceRepository invoices;
     private final InvoiceContentService contents;
@@ -40,20 +39,23 @@ class DraftInvoiceService {
     }
 
     @Transactional(readOnly = true)
-    public InvoicePage list(UUID organizationId, int page) {
-        var found = invoices.findByOrganizationIdOrderByIdDesc(organizationId, PageRequest.of(page, PAGE_SIZE));
+    public InvoicePage list(UUID organizationId, @Nullable InvoiceStatus status, int page) {
+        var request = PageRequest.of(page, PAGE_SIZE);
+        var found = status == null ? invoices.findByOrganizationIdOrderByIdDesc(organizationId, request)
+                : invoices.findByOrganizationIdAndStatusOrderByIdDesc(organizationId, status, request);
         Map<UUID, String> names = contacts
                 .find(organizationId, found.map(Invoice::getCustomerId).stream().distinct().toList()).stream()
                 .collect(Collectors.toMap(ContactSummary::id, ContactSummary::name));
         return new InvoicePage(
-                found.map(i -> InvoiceResponse.summary(i, names.get(i.getCustomerId()))).getContent(),
+                found.map(i -> InvoiceResponse.summary(i,
+                        i.getStatus() == InvoiceStatus.DRAFT ? names.get(i.getCustomerId()) : i.getCustomerName())).getContent(),
                 found.hasNext());
     }
 
     @Transactional(readOnly = true)
     public InvoiceResponse get(UUID organizationId, UUID invoiceId) {
         var invoice = invoices.findByOrganizationIdAndId(organizationId, invoiceId)
-                .orElseThrow(DraftInvoiceService::notFound);
+                .orElseThrow(InvoiceRepository::notFound);
         return InvoiceResponse.from(invoice, customerName(organizationId, invoice));
     }
 
@@ -67,11 +69,10 @@ class DraftInvoiceService {
         return InvoiceResponse.from(invoice, customerName);
     }
 
-    /** {@code expectedVersion} is the version the user was looking at, so no one's edit is lost unseen. */
     @Transactional
     public InvoiceResponse update(UUID organizationId, UUID userId, UUID invoiceId, long expectedVersion,
             InvoiceDetails details) {
-        var invoice = findAndLock(organizationId, invoiceId, expectedVersion);
+        var invoice = invoices.lockDraft(organizationId, invoiceId, expectedVersion);
         var content = contents.prepare(organizationId, details);
         var before = invoice.values(customerName(organizationId, invoice));
         invoice.replaceContent(content, clock.instant());
@@ -88,7 +89,7 @@ class DraftInvoiceService {
 
     @Transactional
     public void delete(UUID organizationId, UUID userId, UUID invoiceId, long expectedVersion) {
-        var invoice = findAndLock(organizationId, invoiceId, expectedVersion);
+        var invoice = invoices.lockDraft(organizationId, invoiceId, expectedVersion);
         var changes = new LinkedHashMap<String, Change>();
         invoice.values(customerName(organizationId, invoice))
                 .forEach((field, value) -> changes.put(field, new Change(value, null)));
@@ -97,19 +98,11 @@ class DraftInvoiceService {
         audit.record(organizationId, userId, "INVOICE_DRAFT_DELETED", RECORD_TYPE, invoiceId, changes);
     }
 
-    private Invoice findAndLock(UUID organizationId, UUID invoiceId, long expectedVersion) {
-        var invoice = invoices.findAndLock(organizationId, invoiceId).orElseThrow(DraftInvoiceService::notFound);
-        if (invoice.getVersion() != expectedVersion) {
-            throw ApiException.changedBySomeoneElse();
-        }
-        return invoice;
-    }
-
+    /** A draft follows the contact. An issued invoice keeps the name it was issued with. */
     private String customerName(UUID organizationId, Invoice invoice) {
+        if (invoice.getStatus() != InvoiceStatus.DRAFT) {
+            return invoice.getCustomerName();
+        }
         return contacts.find(organizationId, List.of(invoice.getCustomerId())).getFirst().name();
-    }
-
-    private static ApiException notFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "This invoice does not exist.");
     }
 }

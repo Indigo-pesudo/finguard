@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import java.lang.reflect.RecordComponent;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -99,8 +101,14 @@ class ApiDescriptionTest {
             for (var component : components) {
                 if (component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
                     var property = model.getProperties().get(component.getName());
-                    assertThat(property.getTypes()).as("type of %s", component).isNotNull();
-                    property.addType("null");
+                    if (property.get$ref() != null) {
+                        // A link to another record cannot have a type of its own.
+                        model.getProperties().put(component.getName(), new JsonSchema()
+                                .oneOf(List.of(property, new JsonSchema().types(Set.of("null")))));
+                    } else if (property.getOneOf() == null) {
+                        assertThat(property.getTypes()).as("type of %s", component).isNotNull();
+                        property.addType("null");
+                    }
                 }
             }
         }

@@ -51,6 +51,19 @@ public final class InvoiceApi {
                 .formatted(description, quantity, unitPrice, text(discountType), text(discountValue), text(taxRateId));
     }
 
+    /** Issues the first version of a draft. */
+    public static Browser.Response issue(Browser browser, UUID organizationId, String invoiceId, String total) {
+        return browser.post(invoicesOf(organizationId) + "/" + invoiceId + "/issue", issueBody(0, total));
+    }
+
+    public static String issueBody(int version, String total) {
+        return "{\"version\": %d, \"total\": \"%s\"}".formatted(version, total);
+    }
+
+    public static String voidBody(int version, String reason) {
+        return "{\"version\": %d, \"reason\": \"%s\"}".formatted(version, reason);
+    }
+
     private static String text(String value) {
         return value == null ? "null" : "\"" + value + "\"";
     }
