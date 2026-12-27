@@ -51,7 +51,7 @@ export function CustomerField({ businessId, value, saved, error, onChange }: Pro
         value={search}
         hint={customers.data?.hasMore ? 'Not all customers are listed. Type part of the name.' : undefined}
         onChange={(event) => setSearch(event.target.value)}
-        // Enter would save the invoice.
+        // Enter would send the form around it.
         onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
       />
     </div>

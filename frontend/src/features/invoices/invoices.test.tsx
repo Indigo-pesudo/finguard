@@ -79,12 +79,14 @@ const draft = {
   total: '1061.99',
   issued: null,
   voided: null,
+  balance: null,
   version: 4,
 }
 const issued = {
   ...draft,
   status: 'ISSUED',
   invoiceNumber: 'INV/26-27/0001',
+  balance: { received: '0.00', outstanding: '1061.99', status: 'UNPAID', overdue: true },
   version: 5,
   issued: {
     invoiceNumber: 'INV/26-27/0001',
@@ -114,6 +116,7 @@ beforeEach(() => {
   answers[`GET ${SHOP}/tax-rates`] = ok([gst18, { ...gst18, id: 'old', name: 'Old rate', retired: true }])
   answers[`GET ${SHOP}/invoices?page=0`] = ok({ invoices: [draft], hasMore: false })
   answers[`GET ${SHOP}/invoices/draft`] = ok(draft)
+  answers[`GET ${SHOP}/payments?page=0&invoiceId=draft`] = ok({ payments: [], hasMore: false })
 })
 
 test('creates a draft, with the place of supply taken from the customer', async () => {
@@ -325,7 +328,7 @@ test('says why a draft cannot be issued', async () => {
 })
 
 test('an Owner voids an invoice with a reason', async () => {
-  const voided = { ...issued, status: 'VOID', voided: { voidedAt: '2026-12-27T11:00:00Z', reason: 'Wrong customer' } }
+  const voided = { ...issued, status: 'VOID', balance: null, voided: { voidedAt: '2026-12-27T11:00:00Z', reason: 'Wrong customer' } }
   answers[`GET ${SHOP}/invoices/draft`] = ok(issued)
   answers[`POST ${SHOP}/invoices/draft/void`] = refused({ reason: 'Enter a reason.' })
   renderAt('/businesses/shop/invoices/draft')
@@ -364,5 +367,5 @@ test('filters the list by status', async () => {
   renderAt('/businesses/shop/invoices')
   expect(await screen.findByText('Draft · 27 Dec 2026')).toBeInTheDocument()
   type('Status', 'ISSUED')
-  expect(await screen.findByText('Issued · INV/26-27/0001 · 27 Dec 2026')).toBeInTheDocument()
+  expect(await screen.findByText('Unpaid, overdue · INV/26-27/0001 · 27 Dec 2026')).toBeInTheDocument()
 })

@@ -497,7 +497,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    status?: "DRAFT" | "ISSUED" | "VOID" | null;
+                    status?: "DRAFT" | "ISSUED" | "OUTSTANDING" | "UNPAID" | "PARTLY_PAID" | "PAID" | "OVERDUE" | "VOID" | null;
+                    customerId?: string | null;
                     page?: number;
                 };
                 header?: never;
@@ -848,6 +849,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    invoiceId?: string | null;
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["PaymentPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["PaymentResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["PaymentResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/payments/{paymentId}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    paymentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReverseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["PaymentResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/tax-rates": {
         parameters: {
             query?: never;
@@ -992,6 +1140,18 @@ export interface components {
             /** @enum {string} */
             role: "OWNER" | "ACCOUNTANT" | "VIEWER";
         };
+        Allocation: {
+            amount: string;
+            /** Format: uuid */
+            invoiceId: string;
+        };
+        Balance: {
+            outstanding: string;
+            overdue: boolean;
+            received: string;
+            /** @enum {string} */
+            status: "UNPAID" | "PARTLY_PAID" | "PAID";
+        };
         BusinessDetails: {
             address: string;
             /** @enum {string} */
@@ -1086,6 +1246,7 @@ export interface components {
             invoices: components["schemas"]["InvoiceSummary"][];
         };
         InvoiceResponse: {
+            balance: components["schemas"]["Balance"] | null;
             /** Format: uuid */
             customerId: string;
             customerName: string;
@@ -1114,6 +1275,7 @@ export interface components {
             voided: components["schemas"]["VoidDetails"] | null;
         };
         InvoiceSummary: {
+            balance: components["schemas"]["Balance"] | null;
             customerName: string;
             /** Format: date */
             dueDate: string;
@@ -1199,17 +1361,61 @@ export interface components {
             events: components["schemas"]["Event"][];
             hasMore: boolean;
         };
+        PaidInvoice: {
+            amount: string;
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
+        };
         Party: {
             address: string | null;
             gstin: string | null;
             name: string;
             stateCode: string;
         };
+        PaymentDetails: {
+            allocations: components["schemas"]["Allocation"][];
+            amount: string;
+            /** Format: uuid */
+            customerId: string;
+            /** @enum {string} */
+            method: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "CARD" | "OTHER";
+            /** Format: date */
+            paidOn: string;
+            reference: string | null;
+        };
+        PaymentPage: {
+            hasMore: boolean;
+            payments: components["schemas"]["PaymentResponse"][];
+        };
+        PaymentResponse: {
+            amount: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            invoices: components["schemas"]["PaidInvoice"][];
+            /** @enum {string} */
+            method: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "CARD" | "OTHER";
+            /** Format: date */
+            paidOn: string;
+            reference: string | null;
+            reversal: components["schemas"]["Reversal"] | null;
+        };
         RegisterRequest: {
             displayName: string;
             /** Format: email */
             email: string;
             password: string;
+        };
+        Reversal: {
+            reason: string;
+            /** Format: date-time */
+            reversedAt: string;
+        };
+        ReverseRequest: {
+            reason: string;
         };
         State: {
             code: string;

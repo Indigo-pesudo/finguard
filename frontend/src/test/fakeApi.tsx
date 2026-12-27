@@ -12,7 +12,7 @@ type Answer = { status: number; body?: unknown }
 
 /** What the pretend backend answers, by method and path. Anything missing is a network failure. */
 export let answers: Record<string, Answer | (() => Answer)>
-export let requests: { method: string; path: string; body?: unknown; csrf: string | null }[]
+export let requests: { method: string; path: string; body?: unknown; csrf: string | null; key?: string }[]
 
 /** Call once at the top of a test file. */
 export function installFakeApi() {
@@ -24,7 +24,8 @@ export function installFakeApi() {
       const method = init.method ?? 'GET'
       const path = url.replace('/api/v1', '')
       const csrf = new Headers(init.headers).get('X-XSRF-TOKEN')
-      requests.push({ method, path, csrf, body: init.body ? JSON.parse(init.body as string) : undefined })
+      const key = new Headers(init.headers).get('Idempotency-Key') ?? undefined
+      requests.push({ method, path, csrf, key, body: init.body ? JSON.parse(init.body as string) : undefined })
       const found = answers[`${method} ${path}`]
       if (!found) throw new TypeError('Failed to fetch')
       const { status, body } = typeof found === 'function' ? found() : found

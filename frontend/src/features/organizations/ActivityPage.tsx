@@ -4,6 +4,7 @@ import { QueryStatus } from '@/components/QueryStatus'
 import { useAuditEvents, useStates } from '@/features/organizations/api'
 import { actionLabels, fieldLabels, gstStatusLabels, roleLabels, treatmentLabels } from '@/features/organizations/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
+import { methodLabels } from '@/features/payments/labels'
 import { formatDate, formatMoment } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
@@ -15,9 +16,10 @@ const valueLabels: Record<string, Record<string, string>> = {
   customer: yesNo,
   vendor: yesNo,
   treatment: treatmentLabels,
+  method: methodLabels,
 }
-const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate']
-const moneyFields = ['roundOffAmount', 'total']
+const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate', 'paidOn']
+const moneyFields = ['roundOffAmount', 'total', 'amount']
 
 export function ActivityPage() {
   const business = useCurrentBusiness()

@@ -34,6 +34,8 @@ export const actionLabels: Record<string, string> = {
   INVOICE_DRAFT_DELETED: 'Deleted a draft invoice',
   INVOICE_ISSUED: 'Issued an invoice',
   INVOICE_VOIDED: 'Voided an invoice',
+  PAYMENT_RECORDED: 'Recorded a payment',
+  PAYMENT_REVERSED: 'Reversed a payment',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -63,4 +65,10 @@ export const fieldLabels: Record<string, string> = {
   roundOffAmount: 'Round-off amount',
   total: 'Total',
   voidReason: 'Reason',
+  amount: 'Amount received',
+  paidOn: 'Payment date',
+  method: 'Method',
+  reference: 'Reference',
+  paidInvoices: 'Invoices',
+  reversalReason: 'Reason',
 }

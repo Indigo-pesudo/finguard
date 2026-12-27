@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
 import { useInvoices } from '@/features/invoices/api'
-import { statusLabels } from '@/features/invoices/labels'
+import { balanceLabel, filterLabels, statusLabels } from '@/features/invoices/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
@@ -34,7 +34,7 @@ export function InvoicesPage() {
         }}
       >
         <option value="">All statuses</option>
-        {Object.entries(statusLabels).map(([value, label]) => (
+        {Object.entries(filterLabels).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
@@ -59,13 +59,22 @@ export function InvoicesPage() {
                     <span className="min-w-0">
                       <span className="font-medium break-words">{invoice.customerName}</span>
                       <span className="block text-muted-foreground">
-                        {[statusLabels[invoice.status], invoice.invoiceNumber, formatDate(invoice.invoiceDate)]
+                        {[
+                          invoice.balance ? balanceLabel(invoice.balance) : statusLabels[invoice.status],
+                          invoice.invoiceNumber,
+                          formatDate(invoice.invoiceDate),
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
                     </span>
-                    <span className={cn('font-medium', invoice.status === 'VOID' && 'line-through')}>
+                    <span className={cn('text-right font-medium', invoice.status === 'VOID' && 'line-through')}>
                       {formatMoney(invoice.total)}
+                      {invoice.balance?.status === 'PARTLY_PAID' && (
+                        <span className="block font-normal text-muted-foreground">
+                          {formatMoney(invoice.balance.outstanding)} owed
+                        </span>
+                      )}
                     </span>
                   </Link>
                 </li>
