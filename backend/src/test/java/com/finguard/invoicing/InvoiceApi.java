@@ -1,0 +1,57 @@
+package com.finguard.invoicing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.finguard.Browser;
+import java.util.UUID;
+
+/** Shortcuts for setting up tax rates and invoices through the real API. */
+public final class InvoiceApi {
+
+    private InvoiceApi() {
+    }
+
+    public static String taxRatesOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/tax-rates";
+    }
+
+    public static String invoicesOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/invoices";
+    }
+
+    public static String create(Browser browser, String path, String json) {
+        var response = browser.post(path, json);
+        assertThat(response.status()).as(response.body()).isEqualTo(201);
+        return response.json("$.id");
+    }
+
+    /** A taxable rate from 1 April 2026. */
+    public static String taxRate(String name, String percentage) {
+        return """
+                {"name": "%s", "treatment": "TAXABLE", "percentage": "%s", "effectiveFrom": "2026-04-01",
+                 "effectiveTo": null}""".formatted(name, percentage);
+    }
+
+    /** Dated 27 December 2026, with Maharashtra as the place of supply. */
+    public static String invoice(String customerId, String... lines) {
+        return """
+                {"customerId": "%s", "invoiceDate": "2026-12-27", "dueDate": "2027-01-26", "placeOfSupply": "27",
+                 "lines": [%s]}""".formatted(customerId, String.join(",", lines));
+    }
+
+    public static String line(String description, String quantity, String unitPrice, String taxRateId) {
+        return line(description, quantity, unitPrice, null, null, taxRateId);
+    }
+
+    public static String line(String description, String quantity, String unitPrice, String discountType,
+            String discountValue, String taxRateId) {
+        return """
+                {"description": "%s", "hsnSac": null, "quantity": "%s", "unit": null, "unitPrice": "%s",
+                 "discountType": %s, "discountValue": %s, "taxRateId": %s}"""
+                .formatted(description, quantity, unitPrice, text(discountType), text(discountValue), text(taxRateId));
+    }
+
+    private static String text(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+}

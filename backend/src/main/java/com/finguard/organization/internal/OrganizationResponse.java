@@ -1,5 +1,6 @@
 package com.finguard.organization.internal;
 
+import com.finguard.organization.GstStatus;
 import com.finguard.organization.Role;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

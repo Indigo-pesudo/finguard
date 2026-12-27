@@ -1,6 +1,7 @@
 package com.finguard.organization.internal;
 
 import com.finguard.audit.AuditLog.Change;
+import com.finguard.organization.GstStatus;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

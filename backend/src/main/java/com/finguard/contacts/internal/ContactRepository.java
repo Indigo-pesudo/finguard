@@ -1,6 +1,8 @@
 package com.finguard.contacts.internal;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +22,8 @@ interface ContactRepository extends Repository<Contact, UUID> {
     void flush();
 
     Optional<Contact> findByOrganizationIdAndId(UUID organizationId, UUID id);
+
+    List<Contact> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
 
     /** Makes changes to one contact wait for each other until the transaction ends. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
