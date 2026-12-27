@@ -497,6 +497,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    status?: "DRAFT" | "ISSUED" | "VOID" | null;
                     page?: number;
                 };
                 header?: never;
@@ -634,6 +635,90 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IssueRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1007,16 +1092,18 @@ export interface components {
             discountTotal: string;
             /** Format: date */
             dueDate: string;
+            exemptTotal: string;
             grossTotal: string;
             /** Format: uuid */
             id: string;
             /** Format: date */
             invoiceDate: string;
+            issued: components["schemas"]["IssuedDetails"] | null;
             lines: components["schemas"]["InvoiceLineResponse"][];
             placeOfSupply: string;
             roundOffAmount: string;
             /** @enum {string} */
-            status: "DRAFT";
+            status: "DRAFT" | "ISSUED" | "VOID";
             /** @enum {string|null} */
             supplyType: "INTRA_STATE" | "INTER_STATE" | null;
             taxTotals: components["schemas"]["TaxTotal"][];
@@ -1024,6 +1111,7 @@ export interface components {
             total: string;
             /** Format: int64 */
             version: number;
+            voided: components["schemas"]["VoidDetails"] | null;
         };
         InvoiceSummary: {
             customerName: string;
@@ -1033,9 +1121,26 @@ export interface components {
             id: string;
             /** Format: date */
             invoiceDate: string;
+            invoiceNumber: string | null;
             /** @enum {string} */
-            status: "DRAFT";
+            status: "DRAFT" | "ISSUED" | "VOID";
             total: string;
+        };
+        IssueRequest: {
+            total: string;
+            /** Format: int64 */
+            version: number;
+        };
+        IssuedDetails: {
+            customer: components["schemas"]["Party"];
+            /** @enum {string} */
+            documentType: "TAX_INVOICE" | "BILL_OF_SUPPLY" | "INVOICE_CUM_BILL_OF_SUPPLY" | "INVOICE";
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt: string;
+            seller: components["schemas"]["Party"];
+            /** @enum {string} */
+            sellerGstStatus: "UNREGISTERED" | "REGULAR" | "COMPOSITION";
         };
         Line: {
             description: string;
@@ -1094,6 +1199,12 @@ export interface components {
             events: components["schemas"]["Event"][];
             hasMore: boolean;
         };
+        Party: {
+            address: string | null;
+            gstin: string | null;
+            name: string;
+            stateCode: string;
+        };
         RegisterRequest: {
             displayName: string;
             /** Format: email */
@@ -1137,6 +1248,16 @@ export interface components {
             email: string;
             /** Format: uuid */
             id: string;
+        };
+        VoidDetails: {
+            reason: string;
+            /** Format: date-time */
+            voidedAt: string;
+        };
+        VoidRequest: {
+            reason: string;
+            /** Format: int64 */
+            version: number;
         };
     };
     responses: never;

@@ -17,7 +17,9 @@ export function CustomerField({ businessId, value, saved, error, onChange }: Pro
   const [chosen, setChosen] = useState(saved)
   const customers = useContacts(businessId, { search: search.trim(), type: 'CUSTOMER', archived: false, page: 0 })
   const found = customers.data?.contacts ?? []
-  const options = chosen && !found.some((contact) => contact.id === chosen.id) ? [chosen, ...found] : found
+  // The chosen and the saved customer always stay in the list, whatever the search finds.
+  const kept = [chosen, saved].filter((item) => item !== undefined)
+  const options = [...new Map([...kept, ...found].map((item) => [item.id, item])).values()]
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <SelectField
@@ -25,9 +27,12 @@ export function CustomerField({ businessId, value, saved, error, onChange }: Pro
         value={value}
         error={error ?? customers.error?.message}
         onChange={(event) => {
-          const contact = found.find((item) => item.id === event.target.value)
-          if (contact) setChosen(contact)
-          onChange(event.target.value, contact)
+          const id = event.target.value
+          setChosen(options.find((item) => item.id === id))
+          onChange(
+            id,
+            found.find((item) => item.id === id),
+          )
         }}
       >
         <option value="" disabled>

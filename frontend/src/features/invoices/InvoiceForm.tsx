@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
 import { useForm, useFieldArray, useWatch, type FieldPath } from 'react-hook-form'
 import { FormField, SelectField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -16,10 +17,12 @@ type Props = {
   initial?: Invoice
   /** Rejects when the backend refuses the invoice. */
   onSave: (details: InvoiceDetails) => Promise<unknown>
+  /** Told whether there are changes that are not saved yet. */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 /** Used to create a draft and to edit one. */
-export function InvoiceForm({ business, taxRates, initial, onSave }: Props) {
+export function InvoiceForm({ business, taxRates, initial, onSave, onDirtyChange }: Props) {
   const chargesGst = business.gstStatus === 'REGULAR'
   const { register, control, handleSubmit, setValue, setError, formState } = useForm<InvoiceValues>({
     resolver: zodResolver(invoiceSchema(chargesGst)),
@@ -27,8 +30,12 @@ export function InvoiceForm({ business, taxRates, initial, onSave }: Props) {
   })
   const lines = useFieldArray({ control, name: 'lines' })
   const [customerId, placeOfSupply, values] = useWatch({ control, name: ['customerId', 'placeOfSupply', 'lines'] })
-  const { errors, isSubmitting } = formState
+  const { errors, isSubmitting, isDirty } = formState
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange])
   const formError = errors.root?.message ?? errors.root?.lines?.message
+
+  // Unlike a registered field, setValue has to be told.
+  const changed = { shouldDirty: true, shouldValidate: formState.isSubmitted }
 
   async function save(form: InvoiceValues) {
     try {
@@ -57,9 +64,9 @@ export function InvoiceForm({ business, taxRates, initial, onSave }: Props) {
         saved={initial && { id: initial.customerId, name: initial.customerName }}
         error={errors.customerId?.message}
         onChange={(id, contact) => {
-          setValue('customerId', id, { shouldValidate: formState.isSubmitted })
+          setValue('customerId', id, changed)
           // Usually right, but the user can change it.
-          if (contact) setValue('placeOfSupply', contact.stateCode, { shouldValidate: formState.isSubmitted })
+          if (contact) setValue('placeOfSupply', contact.stateCode, changed)
         }}
       />
       <div className="grid gap-4 sm:grid-cols-3">
@@ -74,9 +81,7 @@ export function InvoiceForm({ business, taxRates, initial, onSave }: Props) {
           label="Place of supply"
           name="placeOfSupply"
           value={placeOfSupply}
-          onChange={(event) =>
-            setValue('placeOfSupply', event.target.value, { shouldValidate: formState.isSubmitted })
-          }
+          onChange={(event) => setValue('placeOfSupply', event.target.value, changed)}
           error={errors.placeOfSupply?.message}
         />
       </div>

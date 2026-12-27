@@ -32,6 +32,8 @@ export const actionLabels: Record<string, string> = {
   INVOICE_DRAFT_CREATED: 'Created a draft invoice',
   INVOICE_DRAFT_UPDATED: 'Changed a draft invoice',
   INVOICE_DRAFT_DELETED: 'Deleted a draft invoice',
+  INVOICE_ISSUED: 'Issued an invoice',
+  INVOICE_VOIDED: 'Voided an invoice',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -53,10 +55,12 @@ export const fieldLabels: Record<string, string> = {
   effectiveFrom: 'First day',
   effectiveTo: 'Last day',
   customerName: 'Customer',
+  invoiceNumber: 'Invoice number',
   invoiceDate: 'Invoice date',
   dueDate: 'Due date',
   placeOfSupply: 'Place of supply',
   lines: 'Lines',
   roundOffAmount: 'Round-off amount',
   total: 'Total',
+  voidReason: 'Reason',
 }
