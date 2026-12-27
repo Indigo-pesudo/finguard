@@ -3,9 +3,10 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 6A, expenses.** You can register, run several businesses, give members roles, see
+> **Status: Phase 6, expenses and reports.** You can register, run several businesses, give members roles, see
 > who changed what, keep customers and vendors, set up tax rates, and draft, issue, print and
-> void invoices, record payments, and record expenses. Reports do not exist yet.
+> void invoices, record payments and expenses, and see on a dashboard
+> what came in, what went out and what is still owed.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
@@ -138,6 +139,9 @@ partly paid. Never enter TDS as money received.
 **Expenses** can be edited only while unpaid. To correct a paid one, an Owner reopens it; the old payment stays in its
 history. Amounts include GST, and FinGuard does not calculate input tax credit. See
 [the decision record](docs/adr/0009-expenses.md).
+
+**Reports only read.** Money in and out uses the payment date, and spending uses the expense date. Reversed payments and
+void records do not count. See [the decision record](docs/adr/0010-dashboard-and-reports.md).
 
 ## Adding a feature
 
