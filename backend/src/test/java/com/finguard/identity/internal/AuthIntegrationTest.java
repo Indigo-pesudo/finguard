@@ -329,6 +329,17 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void anInventedAddressDoesNotAvoidTheLimit() {
+        register("asha@example.com");
+        for (int i = 0; i < 5; i++) {
+            assertThat(browser().forwardedFor("203.0.113." + i)
+                    .post(LOGIN, credentials("asha@example.com", "wrong")).status()).isEqualTo(401);
+        }
+        assertThat(browser().forwardedFor("203.0.113.9")
+                .post(LOGIN, credentials("asha@example.com", PASSWORD)).status()).isEqualTo(429);
+    }
+
+    @Test
     void parallelGuessesCannotExceedTheLimit() throws Exception {
         register("asha@example.com");
         var statuses = inParallel(20, () ->

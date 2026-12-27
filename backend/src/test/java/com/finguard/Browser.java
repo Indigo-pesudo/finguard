@@ -21,9 +21,16 @@ public class Browser {
 
     public final Map<String, String> cookies = new TreeMap<>();
     private final String baseUrl;
+    private String forwardedFor;
 
     public Browser(int port) {
         this.baseUrl = "http://127.0.0.1:" + port;
+    }
+
+    /** Adds the header that a proxy uses to pass on the address of the visitor. */
+    public Browser forwardedFor(String address) {
+        forwardedFor = address;
+        return this;
     }
 
     public Response get(String path) {
@@ -74,6 +81,9 @@ public class Browser {
     }
 
     private Response send(HttpRequest.Builder request) {
+        if (forwardedFor != null) {
+            request.header("X-Forwarded-For", forwardedFor);
+        }
         if (!cookies.isEmpty()) {
             request.header("Cookie", cookies.entrySet().stream()
                     .map(c -> c.getKey() + "=" + c.getValue()).collect(Collectors.joining("; ")));
