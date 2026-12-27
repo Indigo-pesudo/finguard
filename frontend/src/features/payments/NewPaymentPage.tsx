@@ -3,8 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { FormField } from '@/components/FormField'
 import { QueryStatus } from '@/components/QueryStatus'
 import { Button } from '@/components/ui/button'
+import { ContactField } from '@/features/contacts/ContactField'
 import { useInvoice, useInvoices } from '@/features/invoices/api'
-import { CustomerField } from '@/features/invoices/CustomerField'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { PaymentForm } from '@/features/payments/PaymentForm'
 import { formatDate } from '@/lib/dates'
@@ -55,7 +55,7 @@ function SeveralInvoices({ businessId }: { businessId: string }) {
   const [customerId, setCustomerId] = useState('')
   return (
     <div className="space-y-6">
-      <CustomerField businessId={businessId} value={customerId} onChange={setCustomerId} />
+      <ContactField businessId={businessId} type="CUSTOMER" value={customerId} onChange={setCustomerId} />
       {customerId && <SplitPayment key={customerId} businessId={businessId} customerId={customerId} />}
     </div>
   )

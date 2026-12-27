@@ -8,6 +8,10 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ContactPage } from '@/features/contacts/ContactPage'
 import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { NewContactPage } from '@/features/contacts/NewContactPage'
+import { CategoriesPage } from '@/features/expenses/CategoriesPage'
+import { ExpensePage } from '@/features/expenses/ExpensePage'
+import { ExpensesPage } from '@/features/expenses/ExpensesPage'
+import { NewExpensePage } from '@/features/expenses/NewExpensePage'
 import { InvoicePage } from '@/features/invoices/InvoicePage'
 import { InvoicesPage } from '@/features/invoices/InvoicesPage'
 import { NewInvoicePage } from '@/features/invoices/NewInvoicePage'
@@ -45,6 +49,10 @@ export const routes: RouteObject[] = [
               { path: 'payments', Component: PaymentsPage },
               { path: 'payments/new', Component: NewPaymentPage },
               { path: 'payments/:paymentId', Component: PaymentPage },
+              { path: 'expenses', Component: ExpensesPage },
+              { path: 'expenses/new', Component: NewExpensePage },
+              { path: 'expenses/categories', Component: CategoriesPage },
+              { path: 'expenses/:expenseId', Component: ExpensePage },
               { path: 'tax-rates', Component: TaxRatesPage },
               { path: 'members', Component: MembersPage },
               { path: 'activity', Component: ActivityPage },

@@ -36,6 +36,14 @@ export const actionLabels: Record<string, string> = {
   INVOICE_VOIDED: 'Voided an invoice',
   PAYMENT_RECORDED: 'Recorded a payment',
   PAYMENT_REVERSED: 'Reversed a payment',
+  EXPENSE_RECORDED: 'Recorded an expense',
+  EXPENSE_UPDATED: 'Changed an expense',
+  EXPENSE_PAID: 'Marked an expense as paid',
+  EXPENSE_REOPENED: 'Reopened an expense',
+  EXPENSE_VOIDED: 'Voided an expense',
+  EXPENSE_CATEGORY_CREATED: 'Added an expense category',
+  EXPENSE_CATEGORY_ARCHIVED: 'Archived an expense category',
+  EXPENSE_CATEGORY_RESTORED: 'Restored an expense category',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -71,4 +79,9 @@ export const fieldLabels: Record<string, string> = {
   reference: 'Reference',
   paidInvoices: 'Invoices',
   reversalReason: 'Reason',
+  description: 'Expense',
+  category: 'Category',
+  vendorName: 'Vendor',
+  expenseAmount: 'Amount',
+  expenseDate: 'Expense date',
 }

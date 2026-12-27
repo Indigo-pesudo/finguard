@@ -5,6 +5,13 @@ import { apiGet, apiPost, type Schemas } from '@/lib/api'
 export type Payment = Schemas['PaymentResponse']
 export type PaymentDetails = Schemas['PaymentDetails']
 
+/** The values of PaidFields. */
+export const paidValues = (values: Record<string, string | undefined>) => ({
+  paidOn: values.paidOn ?? '',
+  method: values.method as PaymentDetails['method'],
+  reference: values.reference || null,
+})
+
 const paymentsPath = (businessId: string) => `${businessPath(businessId)}/payments`
 const paymentPath = (businessId: string, id: string) => `${paymentsPath(businessId)}/${encodeURIComponent(id)}`
 
