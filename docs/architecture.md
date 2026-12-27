@@ -44,7 +44,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 - View payments and expenses: O, A, V
 - Record payments: O, A
 - Reverse payments, with a reason: O
-- Record expenses, edit unpaid expenses, mark expenses paid: O, A
+- Record expenses, edit unpaid expenses, mark expenses paid, manage expense categories: O, A
 - Reopen a paid expense, with a mandatory reason and audit event: O
 - Void an expense, with a mandatory reason and audit event: O
 
@@ -179,7 +179,7 @@ The interface may preview totals, but the backend's calculation is always final.
 - `invoice_balances` (a view): received and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
 
 **Expenses and history**
-- `expense_categories`
+- `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
 - `expenses`: vendor, category, amount, expense date, due date, version, void details
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
 - `audit_events`: who, when, action, record, before/after summary
@@ -462,7 +462,9 @@ Base path: `/api/v1`
 - `GET /organizations/{orgId}/payments?invoiceId=&page=0`; `GET /organizations/{orgId}/payments/{id}`
 - `POST /organizations/{orgId}/payments` (requires `Idempotency-Key`)
 - `POST /organizations/{orgId}/payments/{id}/reverse` (Owner, requires reason)
-- `GET, POST /organizations/{orgId}/expenses`
+- `GET, POST /organizations/{orgId}/expense-categories`; `POST /organizations/{orgId}/expense-categories/{id}/archive`, `/restore`
+- `GET /organizations/{orgId}/expenses?status=OVERDUE&page=0`; `POST /organizations/{orgId}/expenses` (requires `Idempotency-Key`)
+- `GET, PUT /organizations/{orgId}/expenses/{id}` (`PUT` is for unpaid expenses only, and sends the version it is based on)
 - `POST /organizations/{orgId}/expenses/{id}/mark-paid`
 - `POST /organizations/{orgId}/expenses/{id}/reopen` (Owner, requires reason)
 - `POST /organizations/{orgId}/expenses/{id}/void` (Owner, requires reason)
