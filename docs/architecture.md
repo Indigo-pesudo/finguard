@@ -428,6 +428,7 @@ Links to the original customer and rate remain for navigation only. Issued invoi
 - Cookie flags: `HttpOnly`, `SameSite=Lax`, and `Secure` when served over HTTPS
 - New session ID after login, Spring Security CSRF tokens, strong password hashing, login rate limiting
 - Sessions stored in PostgreSQL through Spring Session JDBC, so restarts do not log everyone out
+- Exact limits and settings are in [decision record 3](adr/0003-login-and-sessions.md)
 
 **Preventing cross-business access**
 1. The business ID is in the URL, and the backend checks membership and role on every request.
@@ -471,7 +472,7 @@ Example payment:
 
 **Validation:** request format is checked at the controller, business rules in the service, and final guarantees in database constraints.
 
-**Errors** use Problem Details with a stable code: 400 invalid input, 401 not logged in, 403 role not allowed, 404 not found, 409 conflict, 422 business rule broken. Internal details are never returned.
+**Errors** use Problem Details with a stable code: 400 invalid input, 401 not logged in, 403 role not allowed or CSRF token invalid, 404 not found, 409 conflict, 422 business rule broken, 429 too many attempts. Internal details are never returned.
 
 ### Decision: REST with explicit actions
 - **Meaning:** URLs name business records; special operations get named actions.
@@ -609,7 +610,7 @@ Consider exponential smoothing only if it beats this baseline in backtests. Cons
 
 **When dependencies arrive**
 - **Phase 0:** Spring Data JPA, Flyway, Testcontainers, Spring Boot Actuator (health check only), React Router, TanStack Query
-- **Phase 1:** Spring Security, Spring Session JDBC
+- **Phase 1:** Spring Security, Spring Session JDBC, Spring Boot Validation
 - **Phase 2:** Spring Modulith, for boundary tests only
 - **Phase 3:** OpenAPI types, React Hook Form, Zod
 - **Phase 7:** Playwright

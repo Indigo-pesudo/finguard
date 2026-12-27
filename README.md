@@ -3,15 +3,15 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 0, foundation only.** The project builds, connects to its database and
-> runs its checks. No business features exist yet.
+> **Status: Phase 1, identity.** You can register, log in and log out. No business features
+> exist yet.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
 
 ## Technology
 
-- **Backend:** Java 25, Spring Boot 4.2, Flyway, Spring Data JPA
+- **Backend:** Java 25, Spring Boot 4.2, Spring Security, Spring Session, Flyway, Spring Data JPA
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui
 - **Database:** PostgreSQL 18
 
@@ -58,7 +58,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>.
+Open <http://localhost:5173> and create an account. Use invented details only.
 
 ## Checks
 
@@ -89,6 +89,19 @@ so every table change must be a migration. See [the decision record](docs/adr/00
 
 - **Stop PostgreSQL and keep data:** `docker compose down`
 - **Stop and permanently delete local data:** `docker compose down -v`
+
+## Login and sessions
+
+Endpoints are under `/api/v1/auth`: `POST /register`, `POST /login`, `POST /logout` and `GET /me`.
+
+- **Sessions** are stored in PostgreSQL and end after 30 minutes without a request.
+- **Changing data needs a CSRF token.** Any `GET` request sets an `XSRF-TOKEN` cookie; send its value
+  back in an `X-XSRF-TOKEN` header. `frontend/src/lib/api.ts` does this for you.
+- **Five wrong passwords** block that email from your network address for up to 15 minutes. To clear
+  this during development, delete the rows in the `rate_limits` table.
+- **There is no password reset or email verification yet.**
+
+See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
 
 ## Dates and time zones
 
