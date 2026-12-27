@@ -21,6 +21,12 @@ public class ApiException extends ErrorResponseException {
         return invalid;
     }
 
+    /** The user edited an old version. Saving it would silently undo someone else's change. */
+    public static ApiException changedBySomeoneElse() {
+        return new ApiException(HttpStatus.CONFLICT, "CHANGED_BY_SOMEONE_ELSE",
+                "Someone else changed these details. Reload the page and try again.");
+    }
+
     static ProblemDetail problem(HttpStatus status, String code, String detail) {
         var problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setProperty("code", code);

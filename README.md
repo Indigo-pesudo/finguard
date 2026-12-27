@@ -3,8 +3,8 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 2, businesses.** You can register, run several businesses, give members roles
-> and see who changed what. Contacts, invoices, payments and expenses do not exist yet.
+> **Status: Phase 3, contacts.** You can register, run several businesses, give members roles, see
+> who changed what, and keep customers and vendors. Invoices, payments and expenses do not exist yet.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
@@ -73,6 +73,7 @@ cd backend
 ```powershell
 cd frontend
 npm run lint
+npm run api:check
 npm run typecheck
 npm test
 npm run build
@@ -108,16 +109,34 @@ See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
 A user can belong to several businesses, with a different role in each.
 
 - **Owner:** edits the business, manages members and sees the activity log
-- **Accountant:** will manage contacts, invoices, payments and expenses in later phases
+- **Accountant:** manages contacts; invoices, payments and expenses follow in later phases
 - **Viewer:** can only look
 
-Endpoints for one business are under `/api/v1/organizations/{organizationId}`. When you add one:
-
-1. Put `@RequiresPermission` on it. Without that, it refuses every request.
-2. Add it to `TenantAccessTest`. Without that, the build fails.
-3. If it changes something, call `AuditLog.record` in the same transaction.
-
 See [the decision record](docs/adr/0004-business-access-and-audit.md) for the reasons.
+
+## Adding a feature
+
+Copy the pattern of contacts: `backend/.../contacts` and `frontend/src/features/contacts`.
+
+1. **Table:** add a migration. Include `organization_id` and `UNIQUE (organization_id, id)`.
+2. **Repository:** extend `Repository`, not `JpaRepository`, and pass the business ID to every method.
+3. **Service:** lock the record, compare its version, then call `AuditLog.record` in the same transaction.
+4. **Endpoint:** put it under `/api/v1/organizations/{organizationId}` with `@RequiresPermission`.
+   Without that, it refuses every request.
+5. **Access test:** add it to `TenantAccessTest`. Without that, the build fails.
+6. **Types:** mark fields that can be null with `@Nullable`, then update the generated files:
+
+   ```powershell
+   cd backend
+   .\mvnw.cmd test "-Dtest=ApiDescriptionTest" "-Dopenapi.update=true"
+   cd ../frontend
+   npm run api:types
+   ```
+
+7. **Screens:** start every query key with `businessKey(id)`, so businesses never share cached data.
+8. **Activity log:** add labels for new actions and fields in `features/organizations/labels.ts`.
+
+See [the decision record](docs/adr/0005-contacts-and-generated-types.md) for the reasons.
 
 ## Dates and time zones
 

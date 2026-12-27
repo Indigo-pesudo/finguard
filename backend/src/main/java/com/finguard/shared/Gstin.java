@@ -1,5 +1,6 @@
 package com.finguard.shared;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** Checks a GSTIN's format and check digit. This does not prove that the GSTIN is active. */
@@ -16,6 +17,27 @@ public final class Gstin {
                 && FORMAT.matcher(gstin).matches()
                 && IndianState.fromCode(gstin.substring(0, 2)).isPresent()
                 && gstin.charAt(14) == checkDigit(gstin);
+    }
+
+    /** Checks a state, and a GSTIN if there is one. Errors name the fields "stateCode" and "gstin". */
+    public static void check(String stateCode, String gstin) {
+        if (IndianState.fromCode(stateCode).isEmpty()) {
+            throw ApiException.invalidField("stateCode", "Choose a state from the list.");
+        }
+        if (gstin == null) {
+            return;
+        }
+        if (!isValid(gstin)) {
+            throw ApiException.invalidField("gstin", "This is not a valid GSTIN. Check for typing mistakes.");
+        }
+        if (!gstin.startsWith(stateCode)) {
+            throw ApiException.invalidField("gstin", "This GSTIN belongs to a different state.");
+        }
+    }
+
+    /** Capital letters without surrounding spaces, or null if nothing was entered. */
+    public static String normalize(String gstin) {
+        return gstin == null || gstin.isBlank() ? null : gstin.strip().toUpperCase(Locale.ROOT);
     }
 
     /** Characters count as base-36 digits, multiplied by 1 and 2 in turn. */

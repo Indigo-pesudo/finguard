@@ -14,6 +14,10 @@ export const actionLabels: Record<string, string> = {
   MEMBER_ADDED: 'Added a member',
   MEMBER_ROLE_CHANGED: "Changed a member's role",
   MEMBER_REMOVED: 'Removed a member',
+  CONTACT_CREATED: 'Added a contact',
+  CONTACT_UPDATED: 'Changed a contact',
+  CONTACT_ARCHIVED: 'Archived a contact',
+  CONTACT_RESTORED: 'Restored a contact',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -26,4 +30,7 @@ export const fieldLabels: Record<string, string> = {
   roundOffEnabled: 'Round-off',
   email: 'Member',
   role: 'Role',
+  name: 'Contact',
+  customer: 'Customer',
+  vendor: 'Vendor',
 }

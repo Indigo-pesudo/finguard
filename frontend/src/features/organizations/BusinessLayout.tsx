@@ -21,6 +21,7 @@ export function BusinessLayout() {
 
   const tabs = [
     { to: '.', label: 'Details' },
+    { to: 'contacts', label: 'Contacts' },
     { to: 'members', label: 'Members' },
     ...(business.data.role === 'OWNER' ? [{ to: 'activity', label: 'Activity' }] : []),
   ]
@@ -46,7 +47,7 @@ export function BusinessLayout() {
           <NavLink
             key={tab.to}
             to={tab.to}
-            end
+            end={tab.to === '.'}
             className={({ isActive }) =>
               cn('-mb-px border-b-2 border-transparent pb-2', isActive && 'border-foreground font-medium')
             }

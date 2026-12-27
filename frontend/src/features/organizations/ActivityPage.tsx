@@ -1,12 +1,19 @@
 import { useState } from 'react'
+import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
-import { Button } from '@/components/ui/button'
 import { useAuditEvents, useStates } from '@/features/organizations/api'
 import { actionLabels, fieldLabels, gstStatusLabels, roleLabels } from '@/features/organizations/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { formatMoment } from '@/lib/dates'
 
-const valueLabels: Record<string, Record<string, string>> = { role: roleLabels, gstStatus: gstStatusLabels }
+const yesNo = { true: 'yes', false: 'no' }
+const valueLabels: Record<string, Record<string, string>> = {
+  role: roleLabels,
+  gstStatus: gstStatusLabels,
+  roundOffEnabled: { true: 'on', false: 'off' },
+  customer: yesNo,
+  vendor: yesNo,
+}
 
 export function ActivityPage() {
   const business = useCurrentBusiness()
@@ -16,7 +23,6 @@ export function ActivityPage() {
 
   function show(field: string, value: unknown) {
     if (value === null || value === undefined) return 'none'
-    if (typeof value === 'boolean') return value ? 'on' : 'off'
     const text = String(value)
     if (field === 'stateCode') return states.data?.find((state) => state.code === text)?.name ?? text
     return valueLabels[field]?.[text] ?? text
@@ -57,18 +63,12 @@ export function ActivityPage() {
               </li>
             ))}
           </ol>
-          <div className="mt-4 flex gap-2">
-            <Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Newer
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!events.data.hasMore || events.isPlaceholderData}
-              onClick={() => setPage(page + 1)}
-            >
-              Older
-            </Button>
-          </div>
+          <PageButtons
+            page={page}
+            hasMore={events.data.hasMore && !events.isPlaceholderData}
+            labels={['Newer', 'Older']}
+            onChange={setPage}
+          />
         </>
       )}
     </>

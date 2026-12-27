@@ -20,7 +20,7 @@ sets every frontend version. shadcn/ui uses its default Base UI components.
 ## Why not the newest?
 
 - **TypeScript 7.1:** `typescript-eslint` 8.77 requires below 6.1, and
-  `openapi-typescript` 7.13, planned for Phase 3, requires 5.x.
+  `openapi-typescript` 7.13 requires 5.x.
 - **PostgreSQL 19:** Flyway's current source recognises versions up to 18.
 
 ## Consequences

@@ -1,3 +1,8 @@
+import type { components } from '@/lib/api-types'
+
+/** The backend's data types by name. After an API change, see "Adding a feature" in the README. */
+export type Schemas = components['schemas']
+
 /** An error answer from the backend. `code` is stable; `errors` maps form fields to messages. */
 export class ApiError extends Error {
   readonly status: number

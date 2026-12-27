@@ -5,6 +5,9 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import { GuestsOnly, RequireLogin } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { ContactPage } from '@/features/contacts/ContactPage'
+import { ContactsPage } from '@/features/contacts/ContactsPage'
+import { NewContactPage } from '@/features/contacts/NewContactPage'
 import { ActivityPage } from '@/features/organizations/ActivityPage'
 import { BusinessLayout } from '@/features/organizations/BusinessLayout'
 import { DetailsPage } from '@/features/organizations/DetailsPage'
@@ -26,6 +29,9 @@ export const routes: RouteObject[] = [
             Component: BusinessLayout,
             children: [
               { index: true, Component: DetailsPage },
+              { path: 'contacts', Component: ContactsPage },
+              { path: 'contacts/new', Component: NewContactPage },
+              { path: 'contacts/:contactId', Component: ContactPage },
               { path: 'members', Component: MembersPage },
               { path: 'activity', Component: ActivityPage },
             ],

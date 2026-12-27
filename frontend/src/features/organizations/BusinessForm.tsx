@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { FormField, SelectField, TextAreaField } from '@/components/FormField'
 import { SubmitForm } from '@/components/SubmitForm'
-import { useStates, type BusinessDetails, type GstStatus } from '@/features/organizations/api'
+import type { BusinessDetails, GstStatus } from '@/features/organizations/api'
 import { gstStatusLabels } from '@/features/organizations/labels'
+import { StateField } from '@/features/organizations/StateField'
 import { formErrors } from '@/lib/formErrors'
 
 type Props = {
@@ -15,9 +16,8 @@ type Props = {
 
 /** Used to create a business and to edit one. */
 export function BusinessForm({ initial, submitLabel, pending, error, onSubmit }: Props) {
-  const states = useStates()
   const [gstStatus, setGstStatus] = useState<GstStatus>(initial?.gstStatus ?? 'UNREGISTERED')
-  const errors = formErrors(error ?? states.error)
+  const errors = formErrors(error)
   return (
     <SubmitForm
       className="max-w-lg"
@@ -44,23 +44,7 @@ export function BusinessForm({ initial, submitLabel, pending, error, onSubmit }:
         error={errors.fields.legalName}
       />
       <TextAreaField label="Address" name="address" defaultValue={initial?.address} error={errors.fields.address} />
-      <SelectField
-        // The options arrive later. A new key makes the saved state selected once they do.
-        key={states.data ? 'loaded' : 'loading'}
-        label="State"
-        name="stateCode"
-        defaultValue={initial?.stateCode ?? ''}
-        error={errors.fields.stateCode}
-      >
-        <option value="" disabled>
-          {states.data ? 'Choose a state' : 'Loading…'}
-        </option>
-        {states.data?.map((state) => (
-          <option key={state.code} value={state.code}>
-            {state.name}
-          </option>
-        ))}
-      </SelectField>
+      <StateField defaultValue={initial?.stateCode} error={errors.fields.stateCode} />
       <SelectField
         label="GST status"
         name="gstStatus"
