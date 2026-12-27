@@ -163,13 +163,13 @@ The interface may preview totals, but the backend's calculation is always final.
 - `organizations`: the tenant itself; legal name, address, state code, GST status, optional GSTIN, invoice prefix, round-off setting
 - `memberships`: user and role
 - `contacts`: name, customer and/or vendor flag, optional GSTIN, state, optional address, archived time ([decision record 5](adr/0005-contacts-and-generated-types.md))
-- `tax_rates`: name, treatment (taxable, nil-rated, exempt), effective dates, active flag
+- `tax_rates`: name, treatment (taxable, nil-rated, exempt), effective dates, retired time ([decision record 6](adr/0006-tax-rates-and-draft-invoices.md))
 - `tax_rate_components`: intra-state or inter-state, tax type, percentage
 
 **Invoicing**
 - `invoice_sequences`: financial year, next number
 - `invoices`: customer, status, number, dates, place of supply, snapshots, totals, round-off, version, void details
-- `invoice_lines`: description, HSN/SAC, quantity, unit price, gross, discount, taxable amount, tax treatment
+- `invoice_lines`: description, HSN/SAC, quantity, optional unit, unit price, gross, discount, taxable amount, tax treatment
 - `invoice_line_taxes`: tax type, rate, taxable amount, tax amount
 
 **Payments**
@@ -452,9 +452,10 @@ Base path: `/api/v1`
 - `GET, PUT /organizations/{orgId}/contacts/{id}` (`PUT` sends the version it is based on)
 - `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
 - `GET /states` (names and GST codes for forms)
-- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0`
+- `GET, POST /organizations/{orgId}/tax-rates`; `POST /organizations/{orgId}/tax-rates/{id}/retire` (changes are Owner only)
+- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0` (the status filter arrives with issuing)
 - `POST /organizations/{orgId}/invoices`
-- `PUT /organizations/{orgId}/invoices/{id}` (drafts only)
+- `GET, PUT, DELETE /organizations/{orgId}/invoices/{id}` (changes are for drafts only, and send the version they are based on)
 - `POST /organizations/{orgId}/invoices/{id}/issue` (sends reviewed version and total)
 - `POST /organizations/{orgId}/invoices/{id}/void` (Owner, requires reason)
 - `POST /organizations/{orgId}/payments` (requires `Idempotency-Key`)
