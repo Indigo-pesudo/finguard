@@ -11,7 +11,6 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
@@ -67,13 +66,7 @@ class Organization {
         invoicePrefix = details.invoicePrefix();
         roundOffEnabled = details.roundOffEnabled();
 
-        var changes = new LinkedHashMap<String, Change>();
-        values().forEach((field, after) -> {
-            if (!Objects.equals(before.get(field), after)) {
-                changes.put(field, new Change(before.get(field), after));
-            }
-        });
-        return changes;
+        return Change.between(before, values());
     }
 
     /** Current values by field name, as recorded in the audit log. */

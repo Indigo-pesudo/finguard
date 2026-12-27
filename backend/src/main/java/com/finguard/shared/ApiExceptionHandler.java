@@ -1,8 +1,10 @@
 package com.finguard.shared;
 
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,6 +25,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    /** PostgreSQL error code "character_not_in_repertoire". */
+    private static final String INVALID_CHARACTER = "22021";
+
     @ExceptionHandler
     ProblemDetail handleNotLoggedIn(AuthenticationException e) {
         return ApiException.problem(HttpStatus.UNAUTHORIZED, "NOT_LOGGED_IN", "Log in to continue.");
@@ -35,6 +40,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                     "The security token is missing or out of date. Reload the page and try again.");
         }
         return ApiException.problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "You are not allowed to do this.");
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleDatabaseError(DataAccessException e) {
+        // PostgreSQL text cannot contain the invisible character U+0000. That is wrong input, not a fault.
+        if (e.getRootCause() instanceof SQLException cause && INVALID_CHARACTER.equals(cause.getSQLState())) {
+            return ApiException.problem(HttpStatus.BAD_REQUEST, "INVALID_CHARACTER",
+                    "The text contains a character that cannot be saved. Type it again instead of pasting it.");
+        }
+        return handleUnexpected(e);
     }
 
     @ExceptionHandler

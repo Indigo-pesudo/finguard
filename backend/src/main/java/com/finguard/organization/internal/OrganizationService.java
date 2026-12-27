@@ -8,12 +8,11 @@ import com.finguard.organization.Role;
 import com.finguard.shared.ApiException;
 import java.time.Clock;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,10 +44,8 @@ class OrganizationService {
         // Flushed at once, because the audit event is written with plain SQL and refers to this row.
         var organization = organizations.saveAndFlush(new Organization(details, clock.instant()));
         memberships.save(new Membership(organization.getId(), userId, Role.OWNER, clock.instant()));
-
-        var changes = new LinkedHashMap<String, Change>();
-        organization.values().forEach((field, value) -> changes.put(field, new Change(null, value)));
-        audit.record(organization.getId(), userId, "ORGANIZATION_CREATED", RECORD_TYPE, organization.getId(), changes);
+        audit.record(organization.getId(), userId, "ORGANIZATION_CREATED", RECORD_TYPE, organization.getId(),
+                Change.between(Map.of(), organization.values()));
         return OrganizationResponse.from(organization, Role.OWNER);
     }
 
@@ -78,8 +75,7 @@ class OrganizationService {
         // Checked again while holding the lock, in case the user's role has just been changed.
         var role = access.require(organizationId, userId, Permission.EDIT_BUSINESS);
         if (organization.getVersion() != expectedVersion) {
-            throw new ApiException(HttpStatus.CONFLICT, "CHANGED_BY_SOMEONE_ELSE",
-                    "Someone else changed these details. Reload the page and try again.");
+            throw ApiException.changedBySomeoneElse();
         }
         var changes = organization.apply(details);
         if (!changes.isEmpty()) {

@@ -1,5 +1,8 @@
 package com.finguard.organization;
 
+import static com.finguard.contacts.ContactApi.contactsOf;
+import static com.finguard.contacts.ContactApi.createContact;
+import static com.finguard.contacts.ContactApi.customer;
 import static com.finguard.organization.BusinessApi.addMember;
 import static com.finguard.organization.BusinessApi.createBusiness;
 import static com.finguard.organization.BusinessApi.details;
@@ -39,7 +42,7 @@ class TenantAccessTest {
     private static final String BASE = "/api/v1/organizations/{organizationId}";
     private static final String EVERYONE = "OWNER ACCOUNTANT VIEWER";
 
-    /** {@code success} is the answer for allowed roles. {userId} is a member of the business. */
+    /** {@code success} is the answer for allowed roles. Placeholders are filled from {@link Records}. */
     private record Endpoint(String method, String path, String roles, int success, String body) {
 
         String name() {
@@ -54,7 +57,17 @@ class TenantAccessTest {
             new Endpoint("POST", BASE + "/members", "OWNER", 201, member("Newcomer", "VIEWER")),
             new Endpoint("PUT", BASE + "/members/{userId}", "OWNER", 200, "{\"role\": \"VIEWER\"}"),
             new Endpoint("DELETE", BASE + "/members/{userId}", "OWNER", 204, ""),
-            new Endpoint("GET", BASE + "/audit-events", "OWNER", 200, ""));
+            new Endpoint("GET", BASE + "/audit-events", "OWNER", 200, ""),
+            new Endpoint("GET", BASE + "/contacts", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/contacts", "OWNER ACCOUNTANT", 201, customer("New contact")),
+            new Endpoint("GET", BASE + "/contacts/{contactId}", EVERYONE, 200, ""),
+            new Endpoint("PUT", BASE + "/contacts/{contactId}", "OWNER ACCOUNTANT", 200, customer("Changed")),
+            new Endpoint("POST", BASE + "/contacts/{contactId}/archive", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/contacts/{contactId}/restore", "OWNER ACCOUNTANT", 200, ""));
+
+    /** Existing records of one business, for the placeholders in the paths. */
+    private record Records(String userId, String contactId) {
+    }
 
     @LocalServerPort
     int port;
@@ -70,8 +83,8 @@ class TenantAccessTest {
     private UUID businessA;
     private UUID businessB;
     private Map<String, Browser> rolesInA;
-    private String targetInA;
-    private String targetInB;
+    private Records recordsOfA;
+    private Records recordsOfB;
 
     @BeforeEach
     void twoBusinesses() throws SQLException {
@@ -80,8 +93,8 @@ class TenantAccessTest {
         ownerB = register(port, "OwnerB");
         var accountant = register(port, "Accountant");
         var viewer = register(port, "Viewer");
-        targetInA = userId(register(port, "TargetA"));
-        targetInB = userId(register(port, "TargetB"));
+        var targetA = userId(register(port, "TargetA"));
+        var targetB = userId(register(port, "TargetB"));
         register(port, "Newcomer");
 
         businessA = createBusiness(ownerA, "Business A");
@@ -90,6 +103,8 @@ class TenantAccessTest {
         addMember(ownerA, businessA, "Viewer", "VIEWER");
         addMember(ownerA, businessA, "TargetA", "ACCOUNTANT");
         addMember(ownerB, businessB, "TargetB", "ACCOUNTANT");
+        recordsOfA = new Records(targetA, createContact(ownerA, businessA, customer("Contact A")));
+        recordsOfB = new Records(targetB, createContact(ownerB, businessB, customer("Contact B")));
         rolesInA = Map.of("OWNER", ownerA, "ACCOUNTANT", accountant, "VIEWER", viewer);
     }
 
@@ -109,9 +124,11 @@ class TenantAccessTest {
     @Test
     void eachRoleCanDoExactlyWhatTheMatrixAllows() {
         for (var role : List.of("VIEWER", "ACCOUNTANT", "OWNER")) {
+            // A new contact for each role, because the previous role changed the last one.
+            var records = new Records(recordsOfA.userId(), createContact(ownerA, businessA, customer("For " + role)));
             for (var endpoint : ENDPOINTS) {
                 var expected = endpoint.roles().contains(role) ? endpoint.success() : 403;
-                assertThat(call(rolesInA.get(role), endpoint, businessA, targetInA))
+                assertThat(call(rolesInA.get(role), endpoint, businessA, records))
                         .as("%s as %s", endpoint.name(), role).isEqualTo(expected);
             }
         }
@@ -120,9 +137,9 @@ class TenantAccessTest {
     @Test
     void outsidersCannotTellThatABusinessExists() {
         for (var endpoint : ENDPOINTS) {
-            assertThat(call(ownerA, endpoint, businessB, targetInB)).as(endpoint.name()).isEqualTo(404);
-            assertThat(call(ownerA, endpoint, UUID.randomUUID(), targetInB)).as(endpoint.name()).isEqualTo(404);
-            assertThat(call(new Browser(port), endpoint, businessB, targetInB)).as(endpoint.name()).isEqualTo(401);
+            assertThat(call(ownerA, endpoint, businessB, recordsOfB)).as(endpoint.name()).isEqualTo(404);
+            assertThat(call(ownerA, endpoint, UUID.randomUUID(), recordsOfB)).as(endpoint.name()).isEqualTo(404);
+            assertThat(call(new Browser(port), endpoint, businessB, recordsOfB)).as(endpoint.name()).isEqualTo(401);
         }
         var real = ownerA.get("/api/v1/organizations/" + businessB).<String>json("$.detail");
         var invented = ownerA.get("/api/v1/organizations/" + UUID.randomUUID()).<String>json("$.detail");
@@ -133,12 +150,16 @@ class TenantAccessTest {
 
     @Test
     void recordsOfAnotherBusinessAreNotFoundThroughYourOwn() {
-        var withRecord = ENDPOINTS.stream().filter(e -> e.path().contains("{userId}")).toList();
+        var withRecord = ENDPOINTS.stream().filter(e -> e.path().contains("{userId}") || e.path().contains("{contactId}"))
+                .toList();
         assertThat(withRecord).isNotEmpty();
         for (var endpoint : withRecord) {
-            assertThat(call(ownerA, endpoint, businessA, targetInB)).as(endpoint.name()).isEqualTo(404);
+            assertThat(call(ownerA, endpoint, businessA, recordsOfB)).as(endpoint.name()).isEqualTo(404);
         }
         assertThat(membersOf(ownerB, businessB)).containsEntry("targetb@example.com", "ACCOUNTANT");
+        var contact = ownerB.get(contactsOf(businessB) + "/" + recordsOfB.contactId());
+        assertThat(contact.<String>json("$.name")).isEqualTo("Contact B");
+        assertThat(contact.<Integer>json("$.version")).isZero();
     }
 
     @Test
@@ -146,8 +167,12 @@ class TenantAccessTest {
         assertThat(ownerA.get("/api/v1/organizations").<List<String>>json("$[*].legalName"))
                 .containsExactly("Business A");
         assertThat(membersOf(ownerA, businessA)).doesNotContainKeys("ownerb@example.com", "targetb@example.com");
+        assertThat(ownerA.get(contactsOf(businessA)).<List<String>>json("$.contacts[*].name"))
+                .containsExactly("Contact A");
+        assertThat(ownerA.get(contactsOf(businessA) + "?search=contact").body()).doesNotContain("Contact B");
         assertThat(ownerA.get("/api/v1/organizations/" + businessA + "/audit-events").body())
-                .doesNotContain("Business B").doesNotContain("targetb@example.com").doesNotContain("OwnerB");
+                .doesNotContain("Business B").doesNotContain("Contact B")
+                .doesNotContain("targetb@example.com").doesNotContain("OwnerB");
     }
 
     @Test
@@ -160,7 +185,7 @@ class TenantAccessTest {
         assertThat(ownerA.delete(members + userId(accountant)).status()).isEqualTo(204);
 
         for (var endpoint : ENDPOINTS) {
-            assertThat(call(accountant, endpoint, businessA, targetInA)).as(endpoint.name()).isEqualTo(404);
+            assertThat(call(accountant, endpoint, businessA, recordsOfA)).as(endpoint.name()).isEqualTo(404);
         }
         assertThat(accountant.get("/api/v1/organizations").<List<String>>json("$[*].id")).isEmpty();
         assertThat(accountant.get("/api/v1/auth/me").status()).isEqualTo(200);
@@ -169,18 +194,19 @@ class TenantAccessTest {
     @Test
     void changesNeedACsrfToken() {
         for (var endpoint : ENDPOINTS.stream().filter(e -> !e.method().equals("GET")).toList()) {
-            var response = ownerA.send(endpoint.method(), url(endpoint, businessA, targetInA), endpoint.body(), null);
+            var response = ownerA.send(endpoint.method(), url(endpoint, businessA, recordsOfA), endpoint.body(), null);
             assertThat(response.status()).as(endpoint.name()).isEqualTo(403);
             assertThat(response.<String>json("$.code")).isEqualTo("CSRF_TOKEN_INVALID");
         }
     }
 
-    private int call(Browser browser, Endpoint endpoint, UUID organizationId, String userId) {
-        return browser.send(endpoint.method(), url(endpoint, organizationId, userId), endpoint.body()).status();
+    private int call(Browser browser, Endpoint endpoint, UUID organizationId, Records records) {
+        return browser.send(endpoint.method(), url(endpoint, organizationId, records), endpoint.body()).status();
     }
 
-    private static String url(Endpoint endpoint, UUID organizationId, String userId) {
-        return endpoint.path().replace("{organizationId}", organizationId.toString()).replace("{userId}", userId)
+    private static String url(Endpoint endpoint, UUID organizationId, Records records) {
+        return endpoint.path().replace("{organizationId}", organizationId.toString())
+                .replace("{userId}", records.userId()).replace("{contactId}", records.contactId())
                 + (endpoint.method().equals("PUT") && !endpoint.path().contains("{userId}") ? "?version=0" : "");
     }
 
