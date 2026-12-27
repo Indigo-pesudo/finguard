@@ -1,0 +1,26 @@
+# Opens pull requests for updates. Nothing changes until you merge one.
+# PostgreSQL is deliberately missing: its version appears in two places and is updated
+# by hand. See docs/adr/0001-technology-versions.md.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      # See docs/adr/0001-technology-versions.md before moving past 5.x.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

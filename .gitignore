@@ -1,0 +1,28 @@
+# Secrets and local configuration (only .env.example is committed)
+.env
+.env.*
+!.env.example
+*.local
+application-local.yaml
+*.pem
+*.key
+*.p12
+*.jks
+
+# Backend build output
+backend/target/
+
+# Frontend dependencies and build output
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# Logs, editors and operating systems
+*.log
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

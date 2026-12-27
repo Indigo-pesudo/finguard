@@ -1,0 +1,31 @@
+# Daily development: only PostgreSQL runs in Docker.
+# The backend and frontend run directly on your machine.
+name: finguard
+
+services:
+  postgres:
+    # Updated by hand, together with TestcontainersConfiguration.java.
+    # See docs/adr/0001-technology-versions.md.
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Copy .env.example to .env first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      # 127.0.0.1 keeps the database unreachable from other machines.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 images use this path, not /var/lib/postgresql/data.
+      - postgres-data:/var/lib/postgresql
+      # Creates the database roles when the volume is new.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Uses TCP because PostgreSQL only accepts it after the setup scripts have finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
