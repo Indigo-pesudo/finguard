@@ -1,11 +1,12 @@
 import { hashKey, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import { ApiError, apiGet, apiPost } from '@/lib/api'
 
 export type User = { id: string; email: string; displayName: string }
 export type Credentials = { email: string; password: string }
 export type Registration = Credentials & { displayName: string }
 
-const currentUserKey = ['auth', 'me']
+export const currentUserKey = ['auth', 'me']
 
 /** `data` is null when nobody is logged in. */
 export function useCurrentUser() {
@@ -24,7 +25,7 @@ export function useCurrentUser() {
 }
 
 /** Changes who is logged in, and drops everything loaded for the previous user. */
-async function switchUser(queryClient: QueryClient, user: User | null) {
+export async function switchUser(queryClient: QueryClient, user: User | null) {
   // An answer that is still on its way must not replace the new state.
   await queryClient.cancelQueries()
   // Not queryClient.clear(): visible pages would stay attached to the deleted user query.
@@ -45,8 +46,14 @@ export const useRegister = () => useStartSession<Registration>('/auth/register')
 
 export function useLogout() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   return useMutation({
     mutationFn: () => apiPost<void>('/auth/logout'),
-    onSuccess: () => switchUser(queryClient, null),
+    onSuccess: async () => {
+      // Leaves the current page first. Otherwise the login page would remember it, and the next
+      // person to log in here would be sent to the previous user's page.
+      await navigate('/')
+      await switchUser(queryClient, null)
+    },
   })
 }

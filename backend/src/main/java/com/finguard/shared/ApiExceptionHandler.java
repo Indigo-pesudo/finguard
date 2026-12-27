@@ -51,7 +51,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         var errors = new LinkedHashMap<String, String>();
         e.getBindingResult().getFieldErrors()
                 .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        var problem = ApiException.problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Check the highlighted fields.");
+        var problem = ApiException.problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
+                ApiException.VALIDATION_DETAIL);
         problem.setProperty("errors", errors);
         return handleExceptionInternal(e, problem, headers, status, request);
     }

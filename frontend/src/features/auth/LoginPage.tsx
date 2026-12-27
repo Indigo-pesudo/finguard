@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router'
 import { FormField } from '@/components/FormField'
 import { useLogin } from '@/features/auth/api'
 import { AuthForm } from '@/features/auth/AuthForm'
-import { formErrors } from '@/features/auth/formErrors'
+import { formErrors } from '@/lib/formErrors'
 
 export function LoginPage() {
   const login = useLogin()
