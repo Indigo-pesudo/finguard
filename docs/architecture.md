@@ -73,7 +73,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `contacts`: customers and vendors
 - `invoicing`: invoices, tax calculation, numbering, payments
 - `expenses`: expenses and categories
-- `reporting`: read-only dashboard and report queries
+- `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
 - `insights`: anomaly rules and forecasts, added after the MVP
 - `audit`: append-only change history
 - `shared`: money rounding, errors, clock; kept very small
@@ -468,7 +468,8 @@ Base path: `/api/v1`
 - `POST /organizations/{orgId}/expenses/{id}/mark-paid`
 - `POST /organizations/{orgId}/expenses/{id}/reopen` (Owner, requires reason)
 - `POST /organizations/{orgId}/expenses/{id}/void` (Owner, requires reason)
-- `GET /organizations/{orgId}/reports/receivables-aging`
+- `GET /organizations/{orgId}/reports/summary`, `/spending` and `/corrections`, each with `?from=2026-12-01&to=2026-12-31` (`/corrections` also with `&page=0`)
+- `GET /organizations/{orgId}/reports/receivables-aging` (always as of today)
 - `GET /organizations/{orgId}/audit-events` (Owner)
 
 Example payment:

@@ -20,13 +20,14 @@ export function BusinessLayout() {
   }
 
   const tabs = [
-    { to: '.', label: 'Details' },
+    { to: '.', label: 'Dashboard' },
     { to: 'invoices', label: 'Invoices' },
     { to: 'payments', label: 'Payments' },
     { to: 'expenses', label: 'Expenses' },
     { to: 'contacts', label: 'Contacts' },
     { to: 'tax-rates', label: 'Tax rates' },
     { to: 'members', label: 'Members' },
+    { to: 'details', label: 'Details' },
     ...(business.data.role === 'OWNER' ? [{ to: 'activity', label: 'Activity' }] : []),
   ]
   return (

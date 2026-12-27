@@ -53,7 +53,7 @@ test('adds a business and opens it, asking for a GSTIN only when registered', as
   fireEvent.click(screen.getByLabelText('Round invoice totals to the nearest rupee'))
   click('Add business')
 
-  await heading('Business details')
+  await heading('Dashboard')
   expect(router.state.location.pathname).toBe('/businesses/shop')
   expect(changes()[0]?.body).toEqual({
     legalName: 'Asha Traders',
@@ -72,7 +72,7 @@ test('an Owner edits details based on the version they saw', async () => {
     status: 409,
     body: { code: 'CHANGED_BY_SOMEONE_ELSE', detail: 'Someone else changed these details.' },
   }
-  renderAt('/businesses/shop')
+  renderAt('/businesses/shop/details')
   await screen.findByRole('option', { name: 'Maharashtra' })
   expect(screen.getByLabelText('State')).toHaveValue('27')
   type('Legal name', 'New Name')
@@ -87,7 +87,7 @@ test('an Owner edits details based on the version they saw', async () => {
 })
 
 test('a Viewer can read but gets no controls to change anything', async () => {
-  const { router } = renderAt('/businesses/cafe')
+  const { router } = renderAt('/businesses/cafe/details')
   await screen.findByText('Only an Owner can change these details.')
   expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Activity' })).not.toBeInTheDocument()
@@ -194,7 +194,7 @@ test('an expired session leads to the login page', async () => {
 })
 
 test('a network problem keeps unsaved edits, but losing access hides the business', async () => {
-  const { queryClient } = renderAt('/businesses/shop')
+  const { queryClient } = renderAt('/businesses/shop/details')
   await screen.findByRole('option', { name: 'Maharashtra' })
   type('Legal name', 'Unsaved')
   const reload = () => queryClient.refetchQueries({ queryKey: ['organizations', 'shop'] }, { throwOnError: false })

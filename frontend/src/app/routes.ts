@@ -23,6 +23,7 @@ import { NewBusinessPage } from '@/features/organizations/NewBusinessPage'
 import { NewPaymentPage } from '@/features/payments/NewPaymentPage'
 import { PaymentPage } from '@/features/payments/PaymentPage'
 import { PaymentsPage } from '@/features/payments/PaymentsPage'
+import { DashboardPage } from '@/features/reports/DashboardPage'
 import { TaxRatesPage } from '@/features/taxRates/TaxRatesPage'
 
 export const routes: RouteObject[] = [
@@ -39,7 +40,8 @@ export const routes: RouteObject[] = [
             path: 'businesses/:businessId',
             Component: BusinessLayout,
             children: [
-              { index: true, Component: DetailsPage },
+              { index: true, Component: DashboardPage },
+              { path: 'details', Component: DetailsPage },
               { path: 'contacts', Component: ContactsPage },
               { path: 'contacts/new', Component: NewContactPage },
               { path: 'contacts/:contactId', Component: ContactPage },
