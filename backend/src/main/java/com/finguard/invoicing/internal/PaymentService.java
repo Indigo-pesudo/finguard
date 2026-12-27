@@ -8,6 +8,7 @@ import com.finguard.invoicing.internal.PaymentResponse.PaidInvoice;
 import com.finguard.invoicing.internal.PaymentResponse.PaymentPage;
 import com.finguard.invoicing.internal.PaymentResponse.Reversal;
 import com.finguard.shared.ApiException;
+import com.finguard.shared.BusinessDates;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.LinkedHashMap;

@@ -1,5 +1,6 @@
 package com.finguard.invoicing.internal;
 
+import com.finguard.shared.PaymentMethod;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;

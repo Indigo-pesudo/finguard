@@ -1,6 +1,7 @@
 package com.finguard.invoicing.internal;
 
 import com.finguard.invoicing.internal.InvoiceResponse.Balance;
+import com.finguard.shared.BusinessDates;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.Collection;

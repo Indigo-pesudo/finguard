@@ -60,13 +60,13 @@ public class Browser {
         if (csrfHeader != null) {
             request.header("X-XSRF-TOKEN", csrfHeader);
         }
-        if (path.endsWith("/payments")) {
+        if (path.endsWith("/payments") || path.endsWith("/expenses")) {
             request.header("Idempotency-Key", UUID.randomUUID().toString());
         }
         return send(request);
     }
 
-    /** Records a payment with a chosen key, such as when a form is sent twice. */
+    /** Records a payment or expense with a chosen key, such as when a form is sent twice. */
     public Response postWithKey(String path, String json, String key) {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).header("Content-Type", "application/json")
                 .header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN")).header("Idempotency-Key", key)

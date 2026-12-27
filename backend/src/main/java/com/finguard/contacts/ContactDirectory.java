@@ -11,7 +11,7 @@ public interface ContactDirectory {
     /** In no particular order, and without those that do not exist in this business. */
     List<ContactSummary> find(UUID organizationId, Collection<UUID> contactIds);
 
-    record ContactSummary(UUID id, String name, boolean customer, boolean archived, String stateCode,
-            @Nullable String gstin, @Nullable String address) {
+    record ContactSummary(UUID id, String name, boolean customer, boolean vendor, boolean archived,
+            String stateCode, @Nullable String gstin, @Nullable String address) {
     }
 }
