@@ -3,8 +3,8 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 1, identity.** You can register, log in and log out. No business features
-> exist yet.
+> **Status: Phase 2, businesses.** You can register, run several businesses, give members roles
+> and see who changed what. Contacts, invoices, payments and expenses do not exist yet.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
@@ -102,6 +102,22 @@ Endpoints are under `/api/v1/auth`: `POST /register`, `POST /login`, `POST /logo
 - **There is no password reset or email verification yet.**
 
 See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
+
+## Businesses and roles
+
+A user can belong to several businesses, with a different role in each.
+
+- **Owner:** edits the business, manages members and sees the activity log
+- **Accountant:** will manage contacts, invoices, payments and expenses in later phases
+- **Viewer:** can only look
+
+Endpoints for one business are under `/api/v1/organizations/{organizationId}`. When you add one:
+
+1. Put `@RequiresPermission` on it. Without that, it refuses every request.
+2. Add it to `TenantAccessTest`. Without that, the build fails.
+3. If it changes something, call `AuditLog.record` in the same transaction.
+
+See [the decision record](docs/adr/0004-business-access-and-audit.md) for the reasons.
 
 ## Dates and time zones
 

@@ -436,6 +436,8 @@ Links to the original customer and rate remain for navigation only. Issued invoi
 3. Composite foreign keys block cross-business links.
 4. A record from another business returns 404, so its existence is not revealed.
 
+[Decision record 4](adr/0004-business-access-and-audit.md) explains how these checks are enforced.
+
 PostgreSQL row-level security is a possible extra layer later; it adds connection and debugging complexity now.
 
 ## 10. API design
@@ -444,7 +446,9 @@ Base path: `/api/v1`
 
 - `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me`
 - `GET, POST /organizations`
-- `POST /organizations/{orgId}/members`
+- `GET, PUT /organizations/{orgId}` (`PUT` is Owner only and sends the version it is based on)
+- `GET, POST /organizations/{orgId}/members`; `PUT, DELETE /organizations/{orgId}/members/{userId}` (changes are Owner only)
+- `GET /states` (names and GST codes for forms)
 - `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0`
 - `POST /organizations/{orgId}/invoices`
 - `PUT /organizations/{orgId}/invoices/{id}` (drafts only)
