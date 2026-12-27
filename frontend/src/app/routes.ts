@@ -8,11 +8,15 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ContactPage } from '@/features/contacts/ContactPage'
 import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { NewContactPage } from '@/features/contacts/NewContactPage'
+import { InvoicePage } from '@/features/invoices/InvoicePage'
+import { InvoicesPage } from '@/features/invoices/InvoicesPage'
+import { NewInvoicePage } from '@/features/invoices/NewInvoicePage'
 import { ActivityPage } from '@/features/organizations/ActivityPage'
 import { BusinessLayout } from '@/features/organizations/BusinessLayout'
 import { DetailsPage } from '@/features/organizations/DetailsPage'
 import { MembersPage } from '@/features/organizations/MembersPage'
 import { NewBusinessPage } from '@/features/organizations/NewBusinessPage'
+import { TaxRatesPage } from '@/features/taxRates/TaxRatesPage'
 
 export const routes: RouteObject[] = [
   {
@@ -32,6 +36,10 @@ export const routes: RouteObject[] = [
               { path: 'contacts', Component: ContactsPage },
               { path: 'contacts/new', Component: NewContactPage },
               { path: 'contacts/:contactId', Component: ContactPage },
+              { path: 'invoices', Component: InvoicesPage },
+              { path: 'invoices/new', Component: NewInvoicePage },
+              { path: 'invoices/:invoiceId', Component: InvoicePage },
+              { path: 'tax-rates', Component: TaxRatesPage },
               { path: 'members', Component: MembersPage },
               { path: 'activity', Component: ActivityPage },
             ],

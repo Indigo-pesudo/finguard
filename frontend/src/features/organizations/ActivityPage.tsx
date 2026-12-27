@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
 import { useAuditEvents, useStates } from '@/features/organizations/api'
-import { actionLabels, fieldLabels, gstStatusLabels, roleLabels } from '@/features/organizations/labels'
+import { actionLabels, fieldLabels, gstStatusLabels, roleLabels, treatmentLabels } from '@/features/organizations/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
-import { formatMoment } from '@/lib/dates'
+import { formatDate, formatMoment } from '@/lib/dates'
+import { formatMoney } from '@/lib/money'
 
 const yesNo = { true: 'yes', false: 'no' }
 const valueLabels: Record<string, Record<string, string>> = {
@@ -13,7 +14,10 @@ const valueLabels: Record<string, Record<string, string>> = {
   roundOffEnabled: { true: 'on', false: 'off' },
   customer: yesNo,
   vendor: yesNo,
+  treatment: treatmentLabels,
 }
+const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate']
+const moneyFields = ['roundOffAmount', 'total']
 
 export function ActivityPage() {
   const business = useCurrentBusiness()
@@ -24,7 +28,9 @@ export function ActivityPage() {
   function show(field: string, value: unknown) {
     if (value === null || value === undefined) return 'none'
     const text = String(value)
-    if (field === 'stateCode') return states.data?.find((state) => state.code === text)?.name ?? text
+    if (dateFields.includes(field)) return formatDate(text)
+    if (moneyFields.includes(field)) return formatMoney(text)
+    if (field === 'stateCode' || field === 'placeOfSupply') return states.data?.find((state) => state.code === text)?.name ?? text
     return valueLabels[field]?.[text] ?? text
   }
 
@@ -52,7 +58,7 @@ export function ActivityPage() {
                   {Object.entries(event.changes)
                     .filter(([, change]) => change.before !== null || change.after !== null)
                     .map(([field, { before, after }]) => (
-                      <li key={field}>
+                      <li key={field} className="whitespace-pre-line">
                         {fieldLabels[field] ?? field}:{' '}
                         {before === null || before === after
                           ? show(field, after)

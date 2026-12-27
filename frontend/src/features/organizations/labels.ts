@@ -1,4 +1,7 @@
 import type { GstStatus, Role } from '@/features/organizations/api'
+import type { Schemas } from '@/lib/api'
+
+type TaxTreatment = Schemas['TaxRateResponse']['treatment']
 
 export const roleLabels: Record<Role, string> = { OWNER: 'Owner', ACCOUNTANT: 'Accountant', VIEWER: 'Viewer' }
 
@@ -6,6 +9,12 @@ export const gstStatusLabels: Record<GstStatus, string> = {
   UNREGISTERED: 'Not registered',
   REGULAR: 'Regular',
   COMPOSITION: 'Composition scheme',
+}
+
+export const treatmentLabels: Record<TaxTreatment, string> = {
+  TAXABLE: 'Taxable',
+  NIL_RATED: 'Nil-rated',
+  EXEMPT: 'Exempt',
 }
 
 export const actionLabels: Record<string, string> = {
@@ -18,6 +27,11 @@ export const actionLabels: Record<string, string> = {
   CONTACT_UPDATED: 'Changed a contact',
   CONTACT_ARCHIVED: 'Archived a contact',
   CONTACT_RESTORED: 'Restored a contact',
+  TAX_RATE_CREATED: 'Added a tax rate',
+  TAX_RATE_RETIRED: 'Retired a tax rate',
+  INVOICE_DRAFT_CREATED: 'Created a draft invoice',
+  INVOICE_DRAFT_UPDATED: 'Changed a draft invoice',
+  INVOICE_DRAFT_DELETED: 'Deleted a draft invoice',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -33,4 +47,16 @@ export const fieldLabels: Record<string, string> = {
   name: 'Contact',
   customer: 'Customer',
   vendor: 'Vendor',
+  taxRate: 'Tax rate',
+  treatment: 'Type',
+  percentage: 'GST percentage',
+  effectiveFrom: 'First day',
+  effectiveTo: 'Last day',
+  customerName: 'Customer',
+  invoiceDate: 'Invoice date',
+  dueDate: 'Due date',
+  placeOfSupply: 'Place of supply',
+  lines: 'Lines',
+  roundOffAmount: 'Round-off amount',
+  total: 'Total',
 }

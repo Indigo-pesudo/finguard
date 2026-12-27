@@ -487,6 +487,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoicePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetails"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/members": {
         parameters: {
             query?: never;
@@ -611,6 +763,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/tax-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TaxRateResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TaxRateDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TaxRateResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/tax-rates/{taxRateId}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    taxRateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TaxRateResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/states": {
         parameters: {
             query?: never;
@@ -714,6 +966,95 @@ export interface components {
             recordId: string;
             recordType: string;
         };
+        InvoiceDetails: {
+            /** Format: uuid */
+            customerId: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: date */
+            invoiceDate: string;
+            lines: components["schemas"]["Line"][];
+            placeOfSupply: string;
+        };
+        InvoiceLineResponse: {
+            description: string;
+            discountAmount: string;
+            /** @enum {string|null} */
+            discountType: "AMOUNT" | "PERCENTAGE" | null;
+            discountValue: string | null;
+            gross: string;
+            hsnSac: string | null;
+            quantity: string;
+            /** Format: uuid */
+            taxRateId: string | null;
+            taxRateName: string | null;
+            /** @enum {string|null} */
+            taxTreatment: "TAXABLE" | "NIL_RATED" | "EXEMPT" | null;
+            taxableAmount: string;
+            taxes: components["schemas"]["LineTax"][];
+            total: string;
+            unit: string | null;
+            unitPrice: string;
+        };
+        InvoicePage: {
+            hasMore: boolean;
+            invoices: components["schemas"]["InvoiceSummary"][];
+        };
+        InvoiceResponse: {
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            discountTotal: string;
+            /** Format: date */
+            dueDate: string;
+            grossTotal: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            invoiceDate: string;
+            lines: components["schemas"]["InvoiceLineResponse"][];
+            placeOfSupply: string;
+            roundOffAmount: string;
+            /** @enum {string} */
+            status: "DRAFT";
+            /** @enum {string|null} */
+            supplyType: "INTRA_STATE" | "INTER_STATE" | null;
+            taxTotals: components["schemas"]["TaxTotal"][];
+            taxableTotal: string;
+            total: string;
+            /** Format: int64 */
+            version: number;
+        };
+        InvoiceSummary: {
+            customerName: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            invoiceDate: string;
+            /** @enum {string} */
+            status: "DRAFT";
+            total: string;
+        };
+        Line: {
+            description: string;
+            /** @enum {string|null} */
+            discountType: "AMOUNT" | "PERCENTAGE" | null;
+            discountValue: string | null;
+            hsnSac: string | null;
+            quantity: string;
+            /** Format: uuid */
+            taxRateId: string | null;
+            unit: string | null;
+            unitPrice: string;
+        };
+        LineTax: {
+            amount: string;
+            percentage: string;
+            /** @enum {string} */
+            taxType: "CGST" | "SGST" | "UTGST" | "IGST";
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -762,6 +1103,34 @@ export interface components {
         State: {
             code: string;
             name: string;
+        };
+        TaxRateDetails: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveTo: string | null;
+            name: string;
+            percentage: string | null;
+            /** @enum {string} */
+            treatment: "TAXABLE" | "NIL_RATED" | "EXEMPT";
+        };
+        TaxRateResponse: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveTo: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            percentage: string | null;
+            retired: boolean;
+            /** @enum {string} */
+            treatment: "TAXABLE" | "NIL_RATED" | "EXEMPT";
+        };
+        TaxTotal: {
+            amount: string;
+            /** @enum {string} */
+            taxType: "CGST" | "SGST" | "UTGST" | "IGST";
         };
         UserResponse: {
             displayName: string;

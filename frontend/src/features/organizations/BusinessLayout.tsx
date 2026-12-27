@@ -21,7 +21,9 @@ export function BusinessLayout() {
 
   const tabs = [
     { to: '.', label: 'Details' },
+    { to: 'invoices', label: 'Invoices' },
     { to: 'contacts', label: 'Contacts' },
+    { to: 'tax-rates', label: 'Tax rates' },
     { to: 'members', label: 'Members' },
     ...(business.data.role === 'OWNER' ? [{ to: 'activity', label: 'Activity' }] : []),
   ]
@@ -42,7 +44,7 @@ export function BusinessLayout() {
         </select>
         <span className="text-sm text-muted-foreground">You are: {roleLabels[business.data.role]}</span>
       </div>
-      <nav className="my-6 flex gap-4 border-b text-sm">
+      <nav className="my-6 flex flex-wrap gap-x-4 gap-y-2 border-b text-sm">
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}
