@@ -167,7 +167,7 @@ The interface may preview totals, but the backend's calculation is always final.
 - `tax_rate_components`: intra-state or inter-state, tax type, percentage
 
 **Invoicing**
-- `invoice_sequences`: financial year, next number
+- `invoice_sequences`: financial year, last number, last invoice date ([decision record 7](adr/0007-issuing-invoices.md))
 - `invoices`: customer, status, number, dates, place of supply, snapshots, totals, round-off, version, void details
 - `invoice_lines`: description, HSN/SAC, quantity, optional unit, unit price, gross, discount, taxable amount, tax treatment
 - `invoice_line_taxes`: tax type, rate, taxable amount, tax amount
@@ -453,7 +453,7 @@ Base path: `/api/v1`
 - `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
 - `GET /states` (names and GST codes for forms)
 - `GET, POST /organizations/{orgId}/tax-rates`; `POST /organizations/{orgId}/tax-rates/{id}/retire` (changes are Owner only)
-- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0` (the status filter arrives with issuing)
+- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0` (`OVERDUE` arrives with payments; `DRAFT`, `ISSUED` and `VOID` work now)
 - `POST /organizations/{orgId}/invoices`
 - `GET, PUT, DELETE /organizations/{orgId}/invoices/{id}` (changes are for drafts only, and send the version they are based on)
 - `POST /organizations/{orgId}/invoices/{id}/issue` (sends reviewed version and total)

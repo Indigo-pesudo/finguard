@@ -29,7 +29,7 @@ export function BusinessLayout() {
   ]
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <select
           aria-label="Business"
           className="h-9 max-w-full rounded-lg border border-input bg-background px-3 font-medium"
@@ -44,7 +44,7 @@ export function BusinessLayout() {
         </select>
         <span className="text-sm text-muted-foreground">You are: {roleLabels[business.data.role]}</span>
       </div>
-      <nav className="my-6 flex flex-wrap gap-x-4 gap-y-2 border-b text-sm">
+      <nav className="my-6 flex flex-wrap gap-x-4 gap-y-2 border-b text-sm print:hidden">
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}

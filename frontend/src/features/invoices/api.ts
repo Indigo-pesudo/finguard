@@ -8,10 +8,10 @@ export type InvoiceDetails = Schemas['InvoiceDetails']
 const invoicesPath = (businessId: string) => `${businessPath(businessId)}/invoices`
 const invoicePath = (businessId: string, id: string) => `${invoicesPath(businessId)}/${encodeURIComponent(id)}`
 
-export const useInvoices = (businessId: string, page: number) =>
+export const useInvoices = (businessId: string, status: string, page: number) =>
   useQuery({
-    queryKey: [...businessKey(businessId), 'invoices', page],
-    queryFn: () => apiGet<Schemas['InvoicePage']>(`${invoicesPath(businessId)}?page=${page}`),
+    queryKey: [...businessKey(businessId), 'invoices', status, page],
+    queryFn: () => apiGet<Schemas['InvoicePage']>(`${invoicesPath(businessId)}?page=${page}${status && `&status=${status}`}`),
     placeholderData: (previous, old) => (old?.queryKey[1] === businessId ? keepPreviousData(previous) : undefined),
   })
 
@@ -33,3 +33,9 @@ export const useUpdateInvoice = (businessId: string, id: string) =>
 
 export const useDeleteInvoice = (businessId: string, id: string) =>
   useChange((version: number) => apiDelete(`${invoicePath(businessId, id)}?version=${version}`))
+
+export const useIssueInvoice = (businessId: string, id: string) =>
+  useChange((reviewed: Schemas['IssueRequest']) => apiPost<Invoice>(`${invoicePath(businessId, id)}/issue`, reviewed))
+
+export const useVoidInvoice = (businessId: string, id: string) =>
+  useChange((request: Schemas['VoidRequest']) => apiPost<Invoice>(`${invoicePath(businessId, id)}/void`, request))

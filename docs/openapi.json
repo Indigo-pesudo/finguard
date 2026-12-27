@@ -301,6 +301,9 @@
             "format" : "date",
             "type" : "string"
           },
+          "exemptTotal" : {
+            "type" : "string"
+          },
           "grossTotal" : {
             "type" : "string"
           },
@@ -311,6 +314,13 @@
           "invoiceDate" : {
             "format" : "date",
             "type" : "string"
+          },
+          "issued" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/IssuedDetails"
+            }, {
+              "type" : "null"
+            } ]
           },
           "lines" : {
             "items" : {
@@ -325,7 +335,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "DRAFT" ],
+            "enum" : [ "DRAFT", "ISSUED", "VOID" ],
             "type" : "string"
           },
           "supplyType" : {
@@ -347,9 +357,16 @@
           "version" : {
             "format" : "int64",
             "type" : "integer"
+          },
+          "voided" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VoidDetails"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "customerId", "customerName", "discountTotal", "dueDate", "grossTotal", "id", "invoiceDate", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "version" ],
+        "required" : [ "customerId", "customerName", "discountTotal", "dueDate", "exemptTotal", "grossTotal", "id", "invoiceDate", "issued", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "version", "voided" ],
         "type" : "object"
       },
       "InvoiceSummary" : {
@@ -369,15 +386,58 @@
             "format" : "date",
             "type" : "string"
           },
+          "invoiceNumber" : {
+            "type" : [ "string", "null" ]
+          },
           "status" : {
-            "enum" : [ "DRAFT" ],
+            "enum" : [ "DRAFT", "ISSUED", "VOID" ],
             "type" : "string"
           },
           "total" : {
             "type" : "string"
           }
         },
-        "required" : [ "customerName", "dueDate", "id", "invoiceDate", "status", "total" ],
+        "required" : [ "customerName", "dueDate", "id", "invoiceDate", "invoiceNumber", "status", "total" ],
+        "type" : "object"
+      },
+      "IssueRequest" : {
+        "properties" : {
+          "total" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "total", "version" ],
+        "type" : "object"
+      },
+      "IssuedDetails" : {
+        "properties" : {
+          "customer" : {
+            "$ref" : "#/components/schemas/Party"
+          },
+          "documentType" : {
+            "enum" : [ "TAX_INVOICE", "BILL_OF_SUPPLY", "INVOICE_CUM_BILL_OF_SUPPLY", "INVOICE" ],
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "seller" : {
+            "$ref" : "#/components/schemas/Party"
+          },
+          "sellerGstStatus" : {
+            "enum" : [ "UNREGISTERED", "REGULAR", "COMPOSITION" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "customer", "documentType", "invoiceNumber", "issuedAt", "seller", "sellerGstStatus" ],
         "type" : "object"
       },
       "Line" : {
@@ -544,6 +604,24 @@
         "required" : [ "events", "hasMore" ],
         "type" : "object"
       },
+      "Party" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "gstin" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stateCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "gstin", "name", "stateCode" ],
+        "type" : "object"
+      },
       "RegisterRequest" : {
         "properties" : {
           "displayName" : {
@@ -662,6 +740,34 @@
           }
         },
         "required" : [ "displayName", "email", "id" ],
+        "type" : "object"
+      },
+      "VoidDetails" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "voidedAt" ],
+        "type" : "object"
+      },
+      "VoidRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
         "type" : "object"
       }
     }
@@ -1154,6 +1260,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "DRAFT", "ISSUED", "VOID" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {
@@ -1310,6 +1424,94 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/InvoiceDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/issue" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IssueRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/void" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidRequest"
               }
             }
           },

@@ -3,9 +3,9 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 4A, draft invoices.** You can register, run several businesses, give members roles, see
-> who changed what, keep customers and vendors, set up tax rates and prepare draft invoices. Invoices
-> cannot be issued yet. Payments and expenses do not exist yet.
+> **Status: Phase 4B, issued invoices.** You can register, run several businesses, give members roles, see
+> who changed what, keep customers and vendors, set up tax rates, and draft, issue, print and
+> void invoices. Payments and expenses do not exist yet.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
@@ -109,8 +109,8 @@ See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
 
 A user can belong to several businesses, with a different role in each.
 
-- **Owner:** can do everything, including business details, tax rates, members and the activity log
-- **Accountant:** manages contacts and draft invoices; payments and expenses follow in later phases
+- **Owner:** can do everything, including voiding invoices, business details, tax rates, members and the activity log
+- **Accountant:** manages contacts, and drafts and issues invoices; payments and expenses follow in later phases
 - **Viewer:** can only look
 
 See [the decision record](docs/adr/0004-business-access-and-audit.md) for the reasons.
@@ -124,6 +124,10 @@ See [the decision record](docs/adr/0004-business-access-and-audit.md) for the re
 
 Tax rates are data that each business enters. See
 [the decision record](docs/adr/0006-tax-rates-and-draft-invoices.md) for the rules.
+
+**Issued invoices never change.** The database refuses it too. They get their number, title and own copy of the
+seller and customer when issued. See [the decision record](docs/adr/0007-issuing-invoices.md) for the GST rules used
+and what an accountant should check.
 
 ## Adding a feature
 

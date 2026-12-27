@@ -21,6 +21,8 @@ public enum Permission {
     /** Includes the tax rates, which explain the tax on an invoice. */
     VIEW_INVOICES(OWNER, ACCOUNTANT, VIEWER),
     EDIT_DRAFT_INVOICES(OWNER, ACCOUNTANT),
+    ISSUE_INVOICES(OWNER, ACCOUNTANT),
+    VOID_INVOICES(OWNER),
     EDIT_TAX_RATES(OWNER);
 
     private final Set<Role> roles;

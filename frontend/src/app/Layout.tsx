@@ -6,8 +6,8 @@ export function Layout() {
   const user = useCurrentUser()
   const logout = useLogout()
   return (
-    <div className="mx-auto min-h-screen max-w-5xl px-6 py-8">
-      <header className="flex min-h-12 items-center justify-between gap-4 border-b pb-4">
+    <div className="mx-auto min-h-screen max-w-5xl px-6 py-8 print:p-0">
+      <header className="print:hidden flex min-h-12 items-center justify-between gap-4 border-b pb-4">
         <Link to="/" className="text-lg font-semibold">
           FinGuard
         </Link>
@@ -25,7 +25,7 @@ export function Layout() {
           You are still logged in. {logout.error.message}
         </p>
       )}
-      <main className="py-8">
+      <main className="py-8 print:p-0">
         <Outlet />
       </main>
     </div>

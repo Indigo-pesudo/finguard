@@ -70,13 +70,30 @@ const draft = {
   grossTotal: '999.99',
   discountTotal: '100.00',
   taxableTotal: '899.99',
+  exemptTotal: '40.00',
   taxTotals: [
     { taxType: 'CGST', amount: '81.00' },
     { taxType: 'SGST', amount: '81.00' },
   ],
   roundOffAmount: '0.00',
   total: '1061.99',
+  issued: null,
+  voided: null,
   version: 4,
+}
+const issued = {
+  ...draft,
+  status: 'ISSUED',
+  invoiceNumber: 'INV/26-27/0001',
+  version: 5,
+  issued: {
+    invoiceNumber: 'INV/26-27/0001',
+    documentType: 'TAX_INVOICE',
+    issuedAt: '2026-12-27T10:00:00Z',
+    sellerGstStatus: 'REGULAR',
+    seller: { name: 'Asha at the time', address: '1 Old Road', stateCode: '27', gstin: '27AAPFU0939F1ZV' },
+    customer: { name: 'Old Customer', address: null, stateCode: '29', gstin: null },
+  },
 }
 const ok = (body: unknown) => ({ status: 200, body })
 const refused = (errors: Record<string, string>) => ({
@@ -176,6 +193,7 @@ test('edits a draft from the version on screen and shows the new amounts', async
   expect(screen.getAllByText('₹1,061.99')).toHaveLength(2)
   expect(screen.getByText('-₹100.00')).toBeInTheDocument()
   expect(screen.getByText('CGST 9%: ₹81.00')).toBeInTheDocument()
+  expect(screen.getByText('Exempt or nil-rated')).toBeInTheDocument()
 
   type('Discount type', '')
   click('Save draft')
@@ -258,4 +276,93 @@ test('an Owner adds and retires tax rates', async () => {
     effectiveTo: null,
   })
   expect(changes()[1]?.path).toBe(`${SHOP}/tax-rates/gst18/retire`)
+})
+
+test('issues exactly the saved draft, and only when nothing is unsaved', async () => {
+  answers[`POST ${SHOP}/invoices/draft/issue`] = () => {
+    answers[`GET ${SHOP}/invoices/draft`] = ok(issued)
+    return ok(issued)
+  }
+  vi.stubGlobal('confirm', () => true)
+  renderAt('/businesses/shop/invoices/draft')
+  await screen.findByRole('option', { name: 'Ravi Stores' })
+  const button = screen.getByRole('button', { name: 'Issue invoice' })
+
+  type('Customer', 'ravi')
+  await waitFor(() => expect(button).toBeDisabled())
+  expect(screen.getByText('Save your changes before issuing.')).toBeInTheDocument()
+  type('Customer', 'old')
+  type('Place of supply', '27')
+  await waitFor(() => expect(button).toBeEnabled())
+  type('Description', 'Card')
+  await waitFor(() => expect(button).toBeDisabled())
+  type('Description', 'Paper')
+  await waitFor(() => expect(button).toBeEnabled())
+  click('Issue invoice')
+
+  await heading('Tax invoice')
+  expect(changes()).toEqual([
+    expect.objectContaining({ path: `${SHOP}/invoices/draft/issue`, body: { version: 4, total: '1061.99' } }),
+  ])
+  // From the copies, not from today's business details.
+  expect(screen.getByText('Asha at the time')).toBeInTheDocument()
+  expect(await screen.findByText('Karnataka (29)')).toBeInTheDocument()
+  expect(screen.getByText('Tax payable on reverse charge: No')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Save|Delete|Issue/ })).not.toBeInTheDocument()
+})
+
+test('says why a draft cannot be issued', async () => {
+  answers[`POST ${SHOP}/invoices/draft/issue`] = refused({ customerId: 'The invoice needs an address.' })
+  vi.stubGlobal('confirm', () => true)
+  renderAt('/businesses/shop/invoices/draft')
+  fireEvent.click(await screen.findByRole('button', { name: 'Issue invoice' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The invoice needs an address.')
+
+  answers[`PUT ${SHOP}/invoices/draft?version=4`] = ok({ ...draft, version: 5 })
+  click('Save draft')
+  await screen.findByText('Saved.')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('an Owner voids an invoice with a reason', async () => {
+  const voided = { ...issued, status: 'VOID', voided: { voidedAt: '2026-12-27T11:00:00Z', reason: 'Wrong customer' } }
+  answers[`GET ${SHOP}/invoices/draft`] = ok(issued)
+  answers[`POST ${SHOP}/invoices/draft/void`] = refused({ reason: 'Enter a reason.' })
+  renderAt('/businesses/shop/invoices/draft')
+  fireEvent.click(await screen.findByRole('button', { name: 'Void this invoice' }))
+  click('Void INV/26-27/0001')
+  expect(await screen.findByText('Enter a reason.')).toBeInTheDocument()
+
+  answers[`POST ${SHOP}/invoices/draft/void`] = () => {
+    answers[`GET ${SHOP}/invoices/draft`] = ok(voided)
+    return ok(voided)
+  }
+  type('Reason', 'Wrong customer')
+  click('Void INV/26-27/0001')
+  expect(await screen.findByText('VOID')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Void/ })).not.toBeInTheDocument()
+  expect(changes()[1]?.body).toEqual({ version: 5, reason: 'Wrong customer' })
+})
+
+test('an Accountant cannot void, and a composition business shows the required words', async () => {
+  answers[`GET ${SHOP}`] = ok({ ...shop, role: 'ACCOUNTANT' })
+  answers[`GET ${SHOP}/invoices/draft`] = ok({
+    ...issued,
+    issued: { ...issued.issued, documentType: 'BILL_OF_SUPPLY', sellerGstStatus: 'COMPOSITION' },
+  })
+  renderAt('/businesses/shop/invoices/draft')
+  await heading('Bill of supply')
+  expect(
+    screen.getByText('composition taxable person, not eligible to collect tax on supplies'),
+  ).toBeInTheDocument()
+  expect(screen.queryByText(/reverse charge/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Void/ })).not.toBeInTheDocument()
+})
+
+test('filters the list by status', async () => {
+  answers[`GET ${SHOP}/invoices?page=0&status=ISSUED`] = ok({ invoices: [issued], hasMore: false })
+  renderAt('/businesses/shop/invoices')
+  expect(await screen.findByText('Draft · 27 Dec 2026')).toBeInTheDocument()
+  type('Status', 'ISSUED')
+  expect(await screen.findByText('Issued · INV/26-27/0001 · 27 Dec 2026')).toBeInTheDocument()
 })

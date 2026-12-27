@@ -1,5 +1,5 @@
 package com.finguard.invoicing.internal;
 
 enum InvoiceStatus {
-    DRAFT
+    DRAFT, ISSUED, VOID
 }

@@ -3,14 +3,17 @@ import { Link } from 'react-router'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
 import { useInvoices } from '@/features/invoices/api'
+import { statusLabels } from '@/features/invoices/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
+import { cn } from '@/lib/utils'
 
 export function InvoicesPage() {
   const business = useCurrentBusiness()
   const [page, setPage] = useState(0)
-  const invoices = useInvoices(business.id, page)
+  const [status, setStatus] = useState('')
+  const invoices = useInvoices(business.id, status, page)
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -21,12 +24,30 @@ export function InvoicesPage() {
           </Link>
         )}
       </div>
+      <select
+        aria-label="Status"
+        className="mb-4 h-9 rounded-lg border border-input bg-background px-3 text-sm"
+        value={status}
+        onChange={(event) => {
+          setStatus(event.target.value)
+          setPage(0)
+        }}
+      >
+        <option value="">All statuses</option>
+        {Object.entries(statusLabels).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
       {!invoices.data ? (
         <QueryStatus error={invoices.error} onRetry={() => invoices.refetch()} />
       ) : (
         <>
           {invoices.data.invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{page > 0 ? 'No more invoices.' : 'No invoices yet.'}</p>
+            <p className="text-sm text-muted-foreground">
+              {page > 0 ? 'No more invoices.' : status ? 'No invoices with this status.' : 'No invoices yet.'}
+            </p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {invoices.data.invoices.map((invoice) => (
@@ -37,9 +58,15 @@ export function InvoicesPage() {
                   >
                     <span className="min-w-0">
                       <span className="font-medium break-words">{invoice.customerName}</span>
-                      <span className="block text-muted-foreground">Draft · {formatDate(invoice.invoiceDate)}</span>
+                      <span className="block text-muted-foreground">
+                        {[statusLabels[invoice.status], invoice.invoiceNumber, formatDate(invoice.invoiceDate)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
                     </span>
-                    <span className="font-medium">{formatMoney(invoice.total)}</span>
+                    <span className={cn('font-medium', invoice.status === 'VOID' && 'line-through')}>
+                      {formatMoney(invoice.total)}
+                    </span>
                   </Link>
                 </li>
               ))}

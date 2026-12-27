@@ -3,6 +3,8 @@ package com.finguard.invoicing.internal;
 import com.finguard.contacts.ContactDirectory.ContactSummary;
 import com.finguard.invoicing.internal.InvoiceCalculationService.CalculatedLine;
 import com.finguard.invoicing.internal.InvoiceCalculationService.Totals;
+import com.finguard.organization.BusinessProfiles.BusinessProfile;
+import com.finguard.organization.GstStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -67,6 +69,42 @@ class Invoice {
     private BigDecimal roundOffAmount;
     private BigDecimal total;
 
+    // Filled in when issuing, and never changed afterwards. These are copies, so later changes to the
+    // business or the customer do not alter the invoice.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private DocumentType documentType;
+
+    private Integer financialYear;
+    private Integer sequenceNumber;
+    private String invoiceNumber;
+    private Instant issuedAt;
+    private Boolean roundOffEnabled;
+    private String sellerLegalName;
+    private String sellerAddress;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String sellerStateCode;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private GstStatus sellerGstStatus;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String sellerGstin;
+
+    private String customerName;
+    private String customerAddress;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String customerStateCode;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    private String customerGstin;
+
+    private Instant voidedAt;
+    private String voidReason;
+
     @Version
     private long version;
 
@@ -107,6 +145,48 @@ class Invoice {
             lines.add(new InvoiceLine(this, organizationId, lines.size() + 1, line.details(), line.rate(),
                     line.calculated()));
         }
+    }
+
+    /** The saved draft as the user entered it, to check and calculate it again. */
+    InvoiceDetails details() {
+        return new InvoiceDetails(customerId, invoiceDate, dueDate, placeOfSupply,
+                lines.stream().map(InvoiceLine::details).toList());
+    }
+
+    /** Also compares the taxes of each line, because IGST can replace CGST and SGST with the same total. */
+    boolean hasSameAmounts(Content content) {
+        var saved = InvoiceResponse.from(this, "");
+        var fresh = InvoiceResponse.from(new Invoice(organizationId, content, updatedAt), "");
+        return saved.lines().equals(fresh.lines()) && supplyType == content.supplyType()
+                && saved.roundOffAmount().equals(fresh.roundOffAmount()) && saved.total().equals(fresh.total());
+    }
+
+    void issue(InvoiceNumber number, DocumentType type, BusinessProfile seller, ContactSummary customer,
+            Instant now) {
+        status = InvoiceStatus.ISSUED;
+        documentType = type;
+        financialYear = number.financialYear();
+        sequenceNumber = number.sequence();
+        invoiceNumber = number.text();
+        issuedAt = now;
+        updatedAt = now;
+        roundOffEnabled = seller.roundOffEnabled();
+        sellerLegalName = seller.legalName();
+        sellerAddress = seller.address();
+        sellerStateCode = seller.stateCode();
+        sellerGstStatus = seller.gstStatus();
+        sellerGstin = seller.gstin();
+        customerName = customer.name();
+        customerAddress = customer.address();
+        customerStateCode = customer.stateCode();
+        customerGstin = customer.gstin();
+    }
+
+    void voidIt(String reason, Instant now) {
+        status = InvoiceStatus.VOID;
+        voidReason = reason;
+        voidedAt = now;
+        updatedAt = now;
     }
 
     /** As recorded in the audit log. */
@@ -158,16 +238,68 @@ class Invoice {
         return discountTotal;
     }
 
-    BigDecimal getTaxableTotal() {
-        return taxableTotal;
-    }
-
     BigDecimal getRoundOffAmount() {
         return roundOffAmount;
     }
 
     BigDecimal getTotal() {
         return total;
+    }
+
+    DocumentType getDocumentType() {
+        return documentType;
+    }
+
+    String getInvoiceNumber() {
+        return invoiceNumber;
+    }
+
+    Instant getIssuedAt() {
+        return issuedAt;
+    }
+
+    String getSellerLegalName() {
+        return sellerLegalName;
+    }
+
+    String getSellerAddress() {
+        return sellerAddress;
+    }
+
+    String getSellerStateCode() {
+        return sellerStateCode;
+    }
+
+    GstStatus getSellerGstStatus() {
+        return sellerGstStatus;
+    }
+
+    String getSellerGstin() {
+        return sellerGstin;
+    }
+
+    String getCustomerName() {
+        return customerName;
+    }
+
+    String getCustomerAddress() {
+        return customerAddress;
+    }
+
+    String getCustomerStateCode() {
+        return customerStateCode;
+    }
+
+    String getCustomerGstin() {
+        return customerGstin;
+    }
+
+    Instant getVoidedAt() {
+        return voidedAt;
+    }
+
+    String getVoidReason() {
+        return voidReason;
     }
 
     long getVersion() {
