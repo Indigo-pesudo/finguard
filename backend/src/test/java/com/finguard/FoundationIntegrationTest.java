@@ -2,6 +2,7 @@ package com.finguard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -87,13 +88,16 @@ class FoundationIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "/info", "/env", "/beans", "/metrics", "/health/db", "/health/liveness"})
     void otherActuatorPathsAreNotExposed(String path) throws Exception {
-        mvc.perform(get("/actuator" + path)).andExpect(status().isNotFound());
+        mvc.perform(get("/actuator" + path)).andExpect(status().isUnauthorized());
+        // Not even a logged-in user can reach them.
+        mvc.perform(get("/actuator" + path).with(user("someone"))).andExpect(status().isNotFound());
     }
 
     @Test
     void unknownPathsReturnProblemDetails() throws Exception {
-        mvc.perform(get("/api/v1/does-not-exist"))
+        mvc.perform(get("/api/v1/does-not-exist").with(user("someone")))
                 .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
