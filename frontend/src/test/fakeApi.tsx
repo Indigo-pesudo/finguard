@@ -28,6 +28,10 @@ export function installFakeApi() {
       const found = answers[`${method} ${path}`]
       if (!found) throw new TypeError('Failed to fetch')
       const { status, body } = typeof found === 'function' ? found() : found
+      // Like the real backend, remember who logged in. Otherwise a later refresh logs them out again.
+      if (['/auth/login', '/auth/register'].includes(path) && status < 300) {
+        answers['GET /auth/me'] = { status: 200, body }
+      }
       return new Response(body === undefined ? null : JSON.stringify(body), { status })
     })
   })
