@@ -16,6 +16,9 @@ import { BusinessLayout } from '@/features/organizations/BusinessLayout'
 import { DetailsPage } from '@/features/organizations/DetailsPage'
 import { MembersPage } from '@/features/organizations/MembersPage'
 import { NewBusinessPage } from '@/features/organizations/NewBusinessPage'
+import { NewPaymentPage } from '@/features/payments/NewPaymentPage'
+import { PaymentPage } from '@/features/payments/PaymentPage'
+import { PaymentsPage } from '@/features/payments/PaymentsPage'
 import { TaxRatesPage } from '@/features/taxRates/TaxRatesPage'
 
 export const routes: RouteObject[] = [
@@ -39,6 +42,9 @@ export const routes: RouteObject[] = [
               { path: 'invoices', Component: InvoicesPage },
               { path: 'invoices/new', Component: NewInvoicePage },
               { path: 'invoices/:invoiceId', Component: InvoicePage },
+              { path: 'payments', Component: PaymentsPage },
+              { path: 'payments/new', Component: NewPaymentPage },
+              { path: 'payments/:paymentId', Component: PaymentPage },
               { path: 'tax-rates', Component: TaxRatesPage },
               { path: 'members', Component: MembersPage },
               { path: 'activity', Component: ActivityPage },

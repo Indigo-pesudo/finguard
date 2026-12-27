@@ -11,6 +11,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** Behaves like our frontend: keeps cookies, and returns the CSRF cookie as a header. */
@@ -59,7 +60,17 @@ public class Browser {
         if (csrfHeader != null) {
             request.header("X-XSRF-TOKEN", csrfHeader);
         }
+        if (path.endsWith("/payments")) {
+            request.header("Idempotency-Key", UUID.randomUUID().toString());
+        }
         return send(request);
+    }
+
+    /** Records a payment with a chosen key, such as when a form is sent twice. */
+    public Response postWithKey(String path, String json, String key) {
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN")).header("Idempotency-Key", key)
+                .POST(BodyPublishers.ofString(json)));
     }
 
     private Response send(HttpRequest.Builder request) {

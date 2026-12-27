@@ -9,6 +9,8 @@ import static com.finguard.invoicing.InvoiceApi.invoicesOf;
 import static com.finguard.invoicing.InvoiceApi.issue;
 import static com.finguard.invoicing.InvoiceApi.issueBody;
 import static com.finguard.invoicing.InvoiceApi.line;
+import static com.finguard.invoicing.InvoiceApi.payment;
+import static com.finguard.invoicing.InvoiceApi.paymentsOf;
 import static com.finguard.invoicing.InvoiceApi.taxRate;
 import static com.finguard.invoicing.InvoiceApi.taxRatesOf;
 import static com.finguard.invoicing.InvoiceApi.voidBody;
@@ -85,16 +87,22 @@ class TenantAccessTest {
             // Version 1, because the line above has just changed it.
             new Endpoint("DELETE", BASE + "/invoices/{invoiceId}?version=1", "OWNER ACCOUNTANT", 204, ""),
             new Endpoint("POST", BASE + "/invoices/{readyId}/issue", "OWNER ACCOUNTANT", 200, issueBody(0, "1.00")),
-            new Endpoint("POST", BASE + "/invoices/{issuedId}/void", "OWNER", 200, voidBody(1, "Wrong customer")));
+            new Endpoint("POST", BASE + "/invoices/{issuedId}/void", "OWNER", 200, voidBody(1, "Wrong customer")),
+            new Endpoint("GET", BASE + "/payments", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/payments", "OWNER ACCOUNTANT", 201,
+                    payment("{contactId}", "1", "{payableId}", "1")),
+            new Endpoint("GET", BASE + "/payments/{paymentId}", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/payments/{paymentId}/reverse", "OWNER", 200, "{\"reason\": \"Bounced\"}"));
 
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
-            String issuedId) {
+            String issuedId, String payableId, String paymentId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
                     .replace("{taxRateId}", taxRateId).replace("{invoiceId}", invoiceId)
-                    .replace("{readyId}", readyId).replace("{issuedId}", issuedId);
+                    .replace("{readyId}", readyId).replace("{issuedId}", issuedId)
+                    .replace("{payableId}", payableId).replace("{paymentId}", paymentId);
         }
     }
 
@@ -103,10 +111,14 @@ class TenantAccessTest {
         var draft = invoice(contactId, line("Item " + name, "1", "1", null));
         var issuedId = create(owner, invoicesOf(organizationId), draft);
         assertThat(issue(owner, organizationId, issuedId, "1.00").status()).isEqualTo(200);
+        var payableId = create(owner, invoicesOf(organizationId),
+                invoice(contactId, line("Item " + name, "2", "1", null)));
+        assertThat(issue(owner, organizationId, payableId, "2.00").status()).isEqualTo(200);
         return new Records(userId, contactId,
                 create(owner, taxRatesOf(organizationId), taxRate("Rate " + name, "18")),
                 create(owner, invoicesOf(organizationId), draft), create(owner, invoicesOf(organizationId), draft),
-                issuedId);
+                issuedId, payableId,
+                create(owner, paymentsOf(organizationId), payment(contactId, "1", payableId, "1")));
     }
 
     @LocalServerPort
@@ -203,7 +215,9 @@ class TenantAccessTest {
         assertThat(ownerB.get(taxRatesOf(businessB)).<List<Boolean>>json("$[*].retired")).containsExactly(false);
         assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.invoiceId()).<Integer>json("$.version")).isZero();
         assertThat(ownerB.get(invoicesOf(businessB)).<List<String>>json("$.invoices[*].status"))
-                .containsExactly("DRAFT", "DRAFT", "ISSUED");
+                .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED");
+        assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
+                .containsOnlyNulls();
     }
 
     @Test
@@ -217,7 +231,14 @@ class TenantAccessTest {
         assertThat(ownerA.get(invoicesOf(businessA)).<List<String>>json("$.invoices[*].customerName"))
                 .containsOnly("Contact A");
         assertThat(ownerA.get(invoicesOf(businessA) + "?status=ISSUED")
-                .<List<String>>json("$.invoices[*].customerName")).containsExactly("Contact A");
+                .<List<String>>json("$.invoices[*].customerName")).containsOnly("Contact A");
+        assertThat(ownerA.get(paymentsOf(businessA)).<List<String>>json("$.payments[*].customerName"))
+                .containsExactly("Contact A");
+        // Another business's customer or invoice in a filter finds nothing.
+        assertThat(ownerA.get(invoicesOf(businessA) + "?customerId=" + recordsOfB.contactId())
+                .<List<Object>>json("$.invoices")).isEmpty();
+        assertThat(ownerA.get(paymentsOf(businessA) + "?invoiceId=" + recordsOfB.payableId())
+                .<List<Object>>json("$.payments")).isEmpty();
         assertThat(ownerA.get(contactsOf(businessA) + "?search=contact").body()).doesNotContain("Contact B");
         assertThat(ownerA.get("/api/v1/organizations/" + businessA + "/audit-events").body())
                 .doesNotContain("Business B").doesNotContain("Contact B")

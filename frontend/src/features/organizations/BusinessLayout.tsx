@@ -22,6 +22,7 @@ export function BusinessLayout() {
   const tabs = [
     { to: '.', label: 'Details' },
     { to: 'invoices', label: 'Invoices' },
+    { to: 'payments', label: 'Payments' },
     { to: 'contacts', label: 'Contacts' },
     { to: 'tax-rates', label: 'Tax rates' },
     { to: 'members', label: 'Members' },

@@ -8,10 +8,13 @@ export type InvoiceDetails = Schemas['InvoiceDetails']
 const invoicesPath = (businessId: string) => `${businessPath(businessId)}/invoices`
 const invoicePath = (businessId: string, id: string) => `${invoicesPath(businessId)}/${encodeURIComponent(id)}`
 
-export const useInvoices = (businessId: string, status: string, page: number) =>
+export const useInvoices = (businessId: string, status: string, page: number, customerId = '') =>
   useQuery({
-    queryKey: [...businessKey(businessId), 'invoices', status, page],
-    queryFn: () => apiGet<Schemas['InvoicePage']>(`${invoicesPath(businessId)}?page=${page}${status && `&status=${status}`}`),
+    queryKey: [...businessKey(businessId), 'invoices', status, page, customerId],
+    queryFn: () =>
+      apiGet<Schemas['InvoicePage']>(
+        `${invoicesPath(businessId)}?page=${page}${status && `&status=${status}`}${customerId && `&customerId=${customerId}`}`,
+      ),
     placeholderData: (previous, old) => (old?.queryKey[1] === businessId ? keepPreviousData(previous) : undefined),
   })
 

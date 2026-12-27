@@ -15,6 +15,39 @@
         "required" : [ "email", "role" ],
         "type" : "object"
       },
+      "Allocation" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "invoiceId" ],
+        "type" : "object"
+      },
+      "Balance" : {
+        "properties" : {
+          "outstanding" : {
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "received" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "outstanding", "overdue", "received", "status" ],
+        "type" : "object"
+      },
       "BusinessDetails" : {
         "properties" : {
           "address" : {
@@ -287,6 +320,13 @@
       },
       "InvoiceResponse" : {
         "properties" : {
+          "balance" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Balance"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "customerId" : {
             "format" : "uuid",
             "type" : "string"
@@ -366,11 +406,18 @@
             } ]
           }
         },
-        "required" : [ "customerId", "customerName", "discountTotal", "dueDate", "exemptTotal", "grossTotal", "id", "invoiceDate", "issued", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "version", "voided" ],
+        "required" : [ "balance", "customerId", "customerName", "discountTotal", "dueDate", "exemptTotal", "grossTotal", "id", "invoiceDate", "issued", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "version", "voided" ],
         "type" : "object"
       },
       "InvoiceSummary" : {
         "properties" : {
+          "balance" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Balance"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "customerName" : {
             "type" : "string"
           },
@@ -397,7 +444,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "customerName", "dueDate", "id", "invoiceDate", "invoiceNumber", "status", "total" ],
+        "required" : [ "balance", "customerName", "dueDate", "id", "invoiceDate", "invoiceNumber", "status", "total" ],
         "type" : "object"
       },
       "IssueRequest" : {
@@ -604,6 +651,22 @@
         "required" : [ "events", "hasMore" ],
         "type" : "object"
       },
+      "PaidInvoice" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "invoiceId", "invoiceNumber" ],
+        "type" : "object"
+      },
       "Party" : {
         "properties" : {
           "address" : {
@@ -620,6 +683,100 @@
           }
         },
         "required" : [ "address", "gstin", "name", "stateCode" ],
+        "type" : "object"
+      },
+      "PaymentDetails" : {
+        "properties" : {
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Allocation"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "CARD", "OTHER" ],
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "allocations", "amount", "customerId", "method", "paidOn", "reference" ],
+        "type" : "object"
+      },
+      "PaymentPage" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "payments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "hasMore", "payments" ],
+        "type" : "object"
+      },
+      "PaymentResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaidInvoice"
+            },
+            "type" : "array"
+          },
+          "method" : {
+            "enum" : [ "CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "CARD", "OTHER" ],
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : [ "string", "null" ]
+          },
+          "reversal" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Reversal"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "amount", "customerId", "customerName", "id", "invoices", "method", "paidOn", "reference", "reversal" ],
         "type" : "object"
       },
       "RegisterRequest" : {
@@ -641,6 +798,30 @@
           }
         },
         "required" : [ "displayName", "email", "password" ],
+        "type" : "object"
+      },
+      "Reversal" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          },
+          "reversedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "reversedAt" ],
+        "type" : "object"
+      },
+      "ReverseRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
         "type" : "object"
       },
       "State" : {
@@ -1263,7 +1444,15 @@
           "name" : "status",
           "required" : false,
           "schema" : {
-            "enum" : [ "DRAFT", "ISSUED", "VOID" ],
+            "enum" : [ "DRAFT", "ISSUED", "OUTSTANDING", "UNPAID", "PARTLY_PAID", "PAID", "OVERDUE", "VOID" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
             "type" : [ "string", "null" ]
           }
         }, {
@@ -1662,6 +1851,171 @@
           }
         },
         "tags" : [ "organization-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/payments" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "invoiceId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/payments/{paymentId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/payments/{paymentId}/reverse" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "paymentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReverseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payment-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/tax-rates" : {

@@ -1,0 +1,54 @@
+package com.finguard.invoicing.internal;
+
+import com.finguard.invoicing.internal.InvoiceResponse.Balance;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+/** What is still owed on issued invoices. The database view invoice_balances defines it. */
+@Service
+class OutstandingBalanceService {
+
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+
+    OutstandingBalanceService(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    /** Without drafts and void invoices, because nothing is owed on them. */
+    Map<UUID, Balance> balances(UUID organizationId, Collection<UUID> invoiceIds) {
+        var balances = new HashMap<UUID, Balance>();
+        jdbc.query("""
+                SELECT invoice_id, received, outstanding, outstanding > 0 AND due_date < ? AS overdue
+                FROM invoice_balances WHERE organization_id = ? AND invoice_id = ANY (?)""",
+                row -> {
+                    var received = row.getBigDecimal("received");
+                    var outstanding = row.getBigDecimal("outstanding");
+                    balances.put(row.getObject("invoice_id", UUID.class), new Balance(received.toString(),
+                            outstanding.toString(), status(received, outstanding), row.getBoolean("overdue")));
+                },
+                BusinessDates.today(clock), organizationId, invoiceIds.toArray(UUID[]::new));
+        return balances;
+    }
+
+    @Nullable Balance balance(UUID organizationId, UUID invoiceId) {
+        return balances(organizationId, List.of(invoiceId)).get(invoiceId);
+    }
+
+    /** An invoice for ₹0 is paid from the start. */
+    private static PaymentStatus status(BigDecimal received, BigDecimal outstanding) {
+        if (outstanding.signum() == 0) {
+            return PaymentStatus.PAID;
+        }
+        return received.signum() == 0 ? PaymentStatus.UNPAID : PaymentStatus.PARTLY_PAID;
+    }
+}

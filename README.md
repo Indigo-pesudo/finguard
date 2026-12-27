@@ -3,9 +3,9 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses and, later, explainable alerts and cash-flow forecasts.
 
-> **Status: Phase 4B, issued invoices.** You can register, run several businesses, give members roles, see
+> **Status: Phase 5, payments.** You can register, run several businesses, give members roles, see
 > who changed what, keep customers and vendors, set up tax rates, and draft, issue, print and
-> void invoices. Payments and expenses do not exist yet.
+> void invoices, and record payments. Expenses do not exist yet.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
 be used with real financial data.
@@ -109,8 +109,8 @@ See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
 
 A user can belong to several businesses, with a different role in each.
 
-- **Owner:** can do everything, including voiding invoices, business details, tax rates, members and the activity log
-- **Accountant:** manages contacts, and drafts and issues invoices; payments and expenses follow in later phases
+- **Owner:** can do everything, including voiding invoices, reversing payments, business details, tax rates, members and the activity log
+- **Accountant:** manages contacts, and drafts and issues invoices, and records payments; expenses follow in a later phase
 - **Viewer:** can only look
 
 See [the decision record](docs/adr/0004-business-access-and-audit.md) for the reasons.
@@ -128,6 +128,12 @@ Tax rates are data that each business enters. See
 **Issued invoices never change.** The database refuses it too. They get their number, title and own copy of the
 seller and customer when issued. See [the decision record](docs/adr/0007-issuing-invoices.md) for the GST rules used
 and what an accountant should check.
+
+**Payments never change either.** A wrong one is reversed with a reason. The database view `invoice_balances` is the
+only definition of what is still owed. See [the decision record](docs/adr/0008-payments.md).
+
+**Known limit: TDS.** If a customer deducts tax before paying, FinGuard cannot record that part. The invoice stays
+partly paid. Never enter TDS as money received.
 
 ## Adding a feature
 

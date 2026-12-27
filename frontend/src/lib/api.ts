@@ -47,18 +47,19 @@ export async function apiGet<T>(path: string): Promise<T> {
   return parse<T>(await send(path, {}))
 }
 
-async function change<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function change<T>(method: string, path: string, body?: unknown, headers = {}): Promise<T> {
   // Login and logout remove the CSRF cookie. Any GET request issues a new one.
   if (!csrfToken()) await send('/auth/me', {})
   return parse<T>(
     await send(path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken() ?? '' },
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken() ?? '', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   )
 }
 
-export const apiPost = <T>(path: string, body?: unknown) => change<T>('POST', path, body)
+export const apiPost = <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
+  change<T>('POST', path, body, headers)
 export const apiPut = <T>(path: string, body: unknown) => change<T>('PUT', path, body)
 export const apiDelete = (path: string) => change<void>('DELETE', path)
