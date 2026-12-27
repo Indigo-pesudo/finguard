@@ -68,6 +68,7 @@ class TenantAccessTest {
         }
     }
 
+    private static final String PERIOD = "?from=2026-12-01&to=2026-12-31";
     private static final String DRAFT = invoice("{contactId}", line("Paper", "1", "100", null));
 
     private static final List<Endpoint> ENDPOINTS = List.of(
@@ -114,7 +115,11 @@ class TenantAccessTest {
             new Endpoint("POST", BASE + "/expenses/{unpaidId}/mark-paid", "OWNER ACCOUNTANT", 200,
                     markPaid(0, "2026-12-02")),
             new Endpoint("POST", BASE + "/expenses/{paidId}/reopen", "OWNER", 200, correction(0, "Bounced")),
-            new Endpoint("POST", BASE + "/expenses/{wrongId}/void", "OWNER", 200, correction(0, "Mistake")));
+            new Endpoint("POST", BASE + "/expenses/{wrongId}/void", "OWNER", 200, correction(0, "Mistake")),
+            new Endpoint("GET", BASE + "/reports/summary" + PERIOD, EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/reports/receivables-aging", EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/reports/spending" + PERIOD, EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/reports/corrections" + PERIOD, EVERYONE, 200, ""));
 
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
@@ -275,6 +280,11 @@ class TenantAccessTest {
             assertThat(ownerA.get(expensesOf(businessA) + filter).<List<String>>json("$.expenses[*].description"))
                     .containsOnly("Expense A");
         }
+        var reports = "/api/v1/organizations/" + businessA + "/reports";
+        assertThat(ownerA.get(reports + "/receivables-aging").<List<String>>json("$.customers[*].customerName"))
+                .containsExactly("Contact A");
+        assertThat(ownerA.get(reports + "/spending" + PERIOD).<List<String>>json("$.categories[*].categoryName"))
+                .containsExactly("Category A");
         // Another business's customer or invoice in a filter finds nothing.
         assertThat(ownerA.get(invoicesOf(businessA) + "?customerId=" + recordsOfB.contactId())
                 .<List<Object>>json("$.invoices")).isEmpty();

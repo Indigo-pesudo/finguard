@@ -33,7 +33,10 @@ public enum Permission {
     /** Record, change and pay. */
     EDIT_EXPENSES(OWNER, ACCOUNTANT),
     /** Reopen and void. */
-    CORRECT_EXPENSES(OWNER);
+    CORRECT_EXPENSES(OWNER),
+
+    /** The dashboard. */
+    VIEW_REPORTS(OWNER, ACCOUNTANT, VIEWER);
 
     private final Set<Role> roles;
 

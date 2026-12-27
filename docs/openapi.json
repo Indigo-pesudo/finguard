@@ -15,6 +15,49 @@
         "required" : [ "email", "role" ],
         "type" : "object"
       },
+      "AgingAmounts" : {
+        "properties" : {
+          "days1To30" : {
+            "type" : "string"
+          },
+          "days31To60" : {
+            "type" : "string"
+          },
+          "days61To90" : {
+            "type" : "string"
+          },
+          "notDue" : {
+            "type" : "string"
+          },
+          "over90" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "days1To30", "days31To60", "days61To90", "notDue", "over90", "total" ],
+        "type" : "object"
+      },
+      "AgingReport" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "customers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerAging"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/AgingAmounts"
+          }
+        },
+        "required" : [ "asOf", "customers", "total" ],
+        "type" : "object"
+      },
       "Allocation" : {
         "properties" : {
           "amount" : {
@@ -107,6 +150,22 @@
           }
         },
         "required" : [ "archived", "id", "name" ],
+        "type" : "object"
+      },
+      "CategorySpending" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "categoryId", "categoryName" ],
         "type" : "object"
       },
       "Change" : {
@@ -206,6 +265,52 @@
         "required" : [ "address", "archived", "customer", "gstin", "id", "name", "stateCode", "vendor", "version" ],
         "type" : "object"
       },
+      "CorrectionItem" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "correctedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "recordId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "CUSTOMER_PAYMENT", "EXPENSE_PAYMENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "correctedAt", "name", "paidOn", "reason", "recordId", "type" ],
+        "type" : "object"
+      },
+      "CorrectionPage" : {
+        "properties" : {
+          "corrections" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionItem"
+            },
+            "type" : "array"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "corrections", "hasMore" ],
+        "type" : "object"
+      },
       "CorrectionRequest" : {
         "properties" : {
           "reason" : {
@@ -219,6 +324,22 @@
           }
         },
         "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
+      "CustomerAging" : {
+        "properties" : {
+          "amounts" : {
+            "$ref" : "#/components/schemas/AgingAmounts"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amounts", "customerId", "customerName" ],
         "type" : "object"
       },
       "Event" : {
@@ -1066,6 +1187,21 @@
         "required" : [ "reason" ],
         "type" : "object"
       },
+      "SpendingReport" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategorySpending"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "categories", "total" ],
+        "type" : "object"
+      },
       "State" : {
         "properties" : {
           "code" : {
@@ -1076,6 +1212,37 @@
           }
         },
         "required" : [ "code", "name" ],
+        "type" : "object"
+      },
+      "SummaryReport" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "difference" : {
+            "type" : "string"
+          },
+          "moneyIn" : {
+            "type" : "string"
+          },
+          "moneyOut" : {
+            "type" : "string"
+          },
+          "owedToYou" : {
+            "type" : "string"
+          },
+          "owedToYouOverdue" : {
+            "type" : "string"
+          },
+          "youOwe" : {
+            "type" : "string"
+          },
+          "youOweOverdue" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asOf", "difference", "moneyIn", "moneyOut", "owedToYou", "owedToYouOverdue", "youOwe", "youOweOverdue" ],
         "type" : "object"
       },
       "TaxRateDetails" : {
@@ -2692,6 +2859,169 @@
           }
         },
         "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/reports/corrections" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CorrectionPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/reports/receivables-aging" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgingReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/reports/spending" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpendingReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/reports/summary" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SummaryReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/tax-rates" : {
