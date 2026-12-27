@@ -18,7 +18,12 @@ import org.jspecify.annotations.Nullable;
 record InvoiceResponse(UUID id, InvoiceStatus status, UUID customerId, String customerName, LocalDate invoiceDate,
         LocalDate dueDate, String placeOfSupply, @Nullable SupplyType supplyType, List<InvoiceLineResponse> lines,
         String grossTotal, String discountTotal, String taxableTotal, String exemptTotal, List<TaxTotal> taxTotals,
-        String roundOffAmount, String total, @Nullable IssuedDetails issued, @Nullable VoidDetails voided, long version) {
+        String roundOffAmount, String total, @Nullable IssuedDetails issued, @Nullable VoidDetails voided,
+        @Nullable Balance balance, long version) {
+
+    /** Only for issued invoices. Nothing is owed on a draft or a void invoice. */
+    record Balance(String received, String outstanding, PaymentStatus status, boolean overdue) {
+    }
 
     /** Copies made when issuing. A draft has none. */
     record IssuedDetails(String invoiceNumber, DocumentType documentType, Instant issuedAt, GstStatus sellerGstStatus,
@@ -45,13 +50,13 @@ record InvoiceResponse(UUID id, InvoiceStatus status, UUID customerId, String cu
     }
 
     record InvoiceSummary(UUID id, InvoiceStatus status, @Nullable String invoiceNumber, String customerName, LocalDate invoiceDate,
-            LocalDate dueDate, String total) {
+            LocalDate dueDate, String total, @Nullable Balance balance) {
     }
 
     record InvoicePage(List<InvoiceSummary> invoices, boolean hasMore) {
     }
 
-    static InvoiceResponse from(Invoice i, String customerName) {
+    static InvoiceResponse from(Invoice i, String customerName, @Nullable Balance balance) {
         var taxTotals = new TreeMap<TaxType, BigDecimal>();
         i.getLines().forEach(line -> line.getTaxes().forEach(
                 tax -> taxTotals.merge(tax.taxType(), tax.taxAmount(), BigDecimal::add)));
@@ -62,7 +67,8 @@ record InvoiceResponse(UUID id, InvoiceStatus status, UUID customerId, String cu
                 total(i, t -> t == TaxTreatment.TAXABLE), total(i, t -> t != null && t != TaxTreatment.TAXABLE),
                 taxTotals.entrySet().stream().map(t -> new TaxTotal(t.getKey(), t.getValue().toString())).toList(),
                 i.getRoundOffAmount().toString(), i.getTotal().toString(), issued(i),
-                i.getVoidedAt() == null ? null : new VoidDetails(i.getVoidedAt(), i.getVoidReason()), i.getVersion());
+                i.getVoidedAt() == null ? null : new VoidDetails(i.getVoidedAt(), i.getVoidReason()), balance,
+                i.getVersion());
     }
 
     private static String total(Invoice i, Predicate<@Nullable TaxTreatment> treatment) {
@@ -77,9 +83,9 @@ record InvoiceResponse(UUID id, InvoiceStatus status, UUID customerId, String cu
                 new Party(i.getCustomerName(), i.getCustomerAddress(), i.getCustomerStateCode(), i.getCustomerGstin()));
     }
 
-    static InvoiceSummary summary(Invoice i, String customerName) {
+    static InvoiceSummary summary(Invoice i, String customerName, @Nullable Balance balance) {
         return new InvoiceSummary(i.getId(), i.getStatus(), i.getInvoiceNumber(), customerName, i.getInvoiceDate(),
-                i.getDueDate(), i.getTotal().toString());
+                i.getDueDate(), i.getTotal().toString(), balance);
     }
 
     private static InvoiceLineResponse line(InvoiceLine l) {

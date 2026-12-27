@@ -155,8 +155,8 @@ class Invoice {
 
     /** Also compares the taxes of each line, because IGST can replace CGST and SGST with the same total. */
     boolean hasSameAmounts(Content content) {
-        var saved = InvoiceResponse.from(this, "");
-        var fresh = InvoiceResponse.from(new Invoice(organizationId, content, updatedAt), "");
+        var saved = InvoiceResponse.from(this, "", null);
+        var fresh = InvoiceResponse.from(new Invoice(organizationId, content, updatedAt), "", null);
         return saved.lines().equals(fresh.lines()) && supplyType == content.supplyType()
                 && saved.roundOffAmount().equals(fresh.roundOffAmount()) && saved.total().equals(fresh.total());
     }

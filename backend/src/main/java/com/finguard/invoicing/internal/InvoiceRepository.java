@@ -2,8 +2,12 @@ package com.finguard.invoicing.internal;
 
 import com.finguard.shared.ApiException;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,11 +26,30 @@ interface InvoiceRepository extends Repository<Invoice, UUID> {
 
     Optional<Invoice> findByOrganizationIdAndId(UUID organizationId, UUID id);
 
-    /** Newest first: these IDs start with the time they were created. */
-    Slice<Invoice> findByOrganizationIdOrderByIdDesc(UUID organizationId, Pageable page);
+    List<Invoice> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
 
-    Slice<Invoice> findByOrganizationIdAndStatusOrderByIdDesc(UUID organizationId, InvoiceStatus status,
+    /** Uses the balance view, so the list and the balance on each invoice always agree. Newest first. */
+    @Query(nativeQuery = true, value = """
+            SELECT i.* FROM invoices i LEFT JOIN invoice_balances b ON b.invoice_id = i.id
+            WHERE i.organization_id = :organizationId
+              AND (CAST(:customerId AS uuid) IS NULL OR i.customer_id = CAST(:customerId AS uuid))
+              AND CASE CAST(:filter AS text)
+                    WHEN 'ALL' THEN true
+                    WHEN 'OUTSTANDING' THEN b.outstanding > 0
+                    WHEN 'UNPAID' THEN b.outstanding > 0 AND b.received = 0
+                    WHEN 'PARTLY_PAID' THEN b.outstanding > 0 AND b.received > 0
+                    WHEN 'PAID' THEN b.outstanding = 0
+                    WHEN 'OVERDUE' THEN b.outstanding > 0 AND b.due_date < :today
+                    ELSE i.status = CAST(:filter AS text)
+                  END
+            ORDER BY i.id DESC""")
+    Slice<Invoice> search(UUID organizationId, String filter, @Nullable UUID customerId, LocalDate today,
             Pageable page);
+
+    /** In a fixed order, so two payments for the same invoices cannot block each other forever. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.organizationId = :organizationId AND i.id IN :ids ORDER BY i.id")
+    List<Invoice> findAndLockAll(UUID organizationId, Collection<UUID> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM Invoice i WHERE i.organizationId = :organizationId AND i.id = :id")

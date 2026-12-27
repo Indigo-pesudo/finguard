@@ -3,6 +3,7 @@ package com.finguard.invoicing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.finguard.Browser;
+import java.util.ArrayList;
 import java.util.UUID;
 
 /** Shortcuts for setting up tax rates and invoices through the real API. */
@@ -62,6 +63,21 @@ public final class InvoiceApi {
 
     public static String voidBody(int version, String reason) {
         return "{\"version\": %d, \"reason\": \"%s\"}".formatted(version, reason);
+    }
+
+    public static String paymentsOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/payments";
+    }
+
+    /** Paid on 27 December 2026 by UPI. {@code split} is pairs of invoice and amount. */
+    public static String payment(String customerId, String amount, String... split) {
+        var allocations = new ArrayList<String>();
+        for (int i = 0; i < split.length; i += 2) {
+            allocations.add("{\"invoiceId\": \"%s\", \"amount\": \"%s\"}".formatted(split[i], split[i + 1]));
+        }
+        return """
+                {"customerId": "%s", "paidOn": "2026-12-27", "amount": "%s", "method": "UPI", "reference": "R-1",
+                 "allocations": [%s]}""".formatted(customerId, amount, String.join(",", allocations));
     }
 
     private static String text(String value) {

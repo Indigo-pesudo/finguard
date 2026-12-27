@@ -26,29 +26,32 @@ class DraftInvoiceService {
     private final InvoiceRepository invoices;
     private final InvoiceContentService contents;
     private final ContactDirectory contacts;
+    private final OutstandingBalanceService balances;
     private final AuditLog audit;
     private final Clock clock;
 
     DraftInvoiceService(InvoiceRepository invoices, InvoiceContentService contents, ContactDirectory contacts,
-            AuditLog audit, Clock clock) {
+            OutstandingBalanceService balances, AuditLog audit, Clock clock) {
         this.invoices = invoices;
         this.contents = contents;
         this.contacts = contacts;
+        this.balances = balances;
         this.audit = audit;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public InvoicePage list(UUID organizationId, @Nullable InvoiceStatus status, int page) {
-        var request = PageRequest.of(page, PAGE_SIZE);
-        var found = status == null ? invoices.findByOrganizationIdOrderByIdDesc(organizationId, request)
-                : invoices.findByOrganizationIdAndStatusOrderByIdDesc(organizationId, status, request);
+    public InvoicePage list(UUID organizationId, @Nullable InvoiceFilter filter, @Nullable UUID customerId, int page) {
+        var found = invoices.search(organizationId, filter == null ? "ALL" : filter.name(), customerId,
+                BusinessDates.today(clock), PageRequest.of(page, PAGE_SIZE));
+        var owed = balances.balances(organizationId, found.map(Invoice::getId).getContent());
         Map<UUID, String> names = contacts
                 .find(organizationId, found.map(Invoice::getCustomerId).stream().distinct().toList()).stream()
                 .collect(Collectors.toMap(ContactSummary::id, ContactSummary::name));
         return new InvoicePage(
                 found.map(i -> InvoiceResponse.summary(i,
-                        i.getStatus() == InvoiceStatus.DRAFT ? names.get(i.getCustomerId()) : i.getCustomerName())).getContent(),
+                        i.getStatus() == InvoiceStatus.DRAFT ? names.get(i.getCustomerId()) : i.getCustomerName(),
+                        owed.get(i.getId()))).getContent(),
                 found.hasNext());
     }
 
@@ -56,7 +59,8 @@ class DraftInvoiceService {
     public InvoiceResponse get(UUID organizationId, UUID invoiceId) {
         var invoice = invoices.findByOrganizationIdAndId(organizationId, invoiceId)
                 .orElseThrow(InvoiceRepository::notFound);
-        return InvoiceResponse.from(invoice, customerName(organizationId, invoice));
+        return InvoiceResponse.from(invoice, customerName(organizationId, invoice),
+                balances.balance(organizationId, invoiceId));
     }
 
     @Transactional
@@ -66,7 +70,7 @@ class DraftInvoiceService {
         var customerName = content.customer().name();
         audit.record(organizationId, userId, "INVOICE_DRAFT_CREATED", RECORD_TYPE, invoice.getId(),
                 Change.between(Map.of(), invoice.values(customerName)));
-        return InvoiceResponse.from(invoice, customerName);
+        return InvoiceResponse.from(invoice, customerName, null);
     }
 
     @Transactional
@@ -84,7 +88,7 @@ class DraftInvoiceService {
             changes.putIfAbsent("customerName", new Change(customerName, customerName));
             audit.record(organizationId, userId, "INVOICE_DRAFT_UPDATED", RECORD_TYPE, invoiceId, changes);
         }
-        return InvoiceResponse.from(invoice, customerName);
+        return InvoiceResponse.from(invoice, customerName, null);
     }
 
     @Transactional

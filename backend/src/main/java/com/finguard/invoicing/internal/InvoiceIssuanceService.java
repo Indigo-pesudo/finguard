@@ -11,8 +11,6 @@ import com.finguard.shared.ApiException;
 import com.finguard.shared.Money;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class InvoiceIssuanceService {
 
-    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     /** From this value, GST rule 46(e) asks for the address of a customer without a GSTIN. */
     private static final BigDecimal ADDRESS_NEEDED_FROM = new BigDecimal("50000");
 
@@ -32,15 +29,18 @@ class InvoiceIssuanceService {
     private final InvoiceContentService contents;
     private final InvoiceNumberingService numbering;
     private final BusinessProfiles businesses;
+    private final OutstandingBalanceService balances;
     private final AuditLog audit;
     private final Clock clock;
 
     InvoiceIssuanceService(InvoiceRepository invoices, InvoiceContentService contents,
-            InvoiceNumberingService numbering, BusinessProfiles businesses, AuditLog audit, Clock clock) {
+            InvoiceNumberingService numbering, BusinessProfiles businesses,
+            OutstandingBalanceService balances, AuditLog audit, Clock clock) {
         this.invoices = invoices;
         this.contents = contents;
         this.numbering = numbering;
         this.businesses = businesses;
+        this.balances = balances;
         this.audit = audit;
         this.clock = clock;
     }
@@ -49,7 +49,7 @@ class InvoiceIssuanceService {
     public InvoiceResponse issue(UUID organizationId, UUID userId, UUID invoiceId, IssueRequest reviewed) {
         var invoice = invoices.lockDraft(organizationId, invoiceId, reviewed.version());
         var now = clock.instant();
-        if (invoice.getInvoiceDate().isAfter(LocalDate.ofInstant(now, INDIA))) {
+        if (invoice.getInvoiceDate().isAfter(BusinessDates.today(clock))) {
             throw ApiException.invalidField("invoiceDate", "The invoice date cannot be in the future.");
         }
         // Settings, contacts and rates may have changed since the draft was saved.
@@ -68,20 +68,27 @@ class InvoiceIssuanceService {
         invoices.flush();
         audit.record(organizationId, userId, "INVOICE_ISSUED", DraftInvoiceService.RECORD_TYPE, invoiceId,
                 Change.between(Map.of(), summary(invoice)));
-        return InvoiceResponse.from(invoice, invoice.getCustomerName());
+        return InvoiceResponse.from(invoice, invoice.getCustomerName(),
+                balances.balance(organizationId, invoiceId));
     }
 
     /** The number and all details remain. Voiding cannot be undone. */
     @Transactional
     public InvoiceResponse voidInvoice(UUID organizationId, UUID userId, UUID invoiceId, VoidRequest request) {
         var invoice = invoices.lockIssued(organizationId, invoiceId, request.version());
+        // The lock on the invoice also keeps new payments waiting.
+        var balance = balances.balance(organizationId, invoiceId);
+        if (balance != null && new BigDecimal(balance.received()).signum() > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_PAYMENTS",
+                    "This invoice has payments. Reverse them before voiding it.");
+        }
         invoice.voidIt(request.reason(), clock.instant());
         invoices.flush();
         var values = summary(invoice);
         values.put("voidReason", request.reason());
         audit.record(organizationId, userId, "INVOICE_VOIDED", DraftInvoiceService.RECORD_TYPE, invoiceId,
                 Change.between(Map.of(), values));
-        return InvoiceResponse.from(invoice, invoice.getCustomerName());
+        return InvoiceResponse.from(invoice, invoice.getCustomerName(), null);
     }
 
     /** GST rules 46, 46A and 49. They do not apply to a business without GST registration. */

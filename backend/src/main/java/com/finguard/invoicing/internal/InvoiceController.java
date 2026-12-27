@@ -37,9 +37,10 @@ class InvoiceController {
     @GetMapping
     @RequiresPermission(Permission.VIEW_INVOICES)
     InvoicePage list(@PathVariable UUID organizationId,
-            @RequestParam(required = false) @Nullable InvoiceStatus status,
+            @RequestParam(required = false) @Nullable InvoiceFilter status,
+            @RequestParam(required = false) @Nullable UUID customerId,
             @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page) {
-        return drafts.list(organizationId, status, page);
+        return drafts.list(organizationId, status, customerId, page);
     }
 
     @PostMapping
