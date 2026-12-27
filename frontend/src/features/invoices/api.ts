@@ -11,7 +11,7 @@ const invoicePath = (businessId: string, id: string) => `${invoicesPath(business
 export const useInvoices = (businessId: string, status: string, page: number, customerId = '') =>
   useQuery({
     queryKey: [...businessKey(businessId), 'invoices', status, page, customerId],
-    queryFn: () => 
+    queryFn: () =>
       apiGet<Schemas['InvoicePage']>(
         `${invoicesPath(businessId)}?page=${page}${status && `&status=${status}`}${customerId && `&customerId=${customerId}`}`,
       ),
