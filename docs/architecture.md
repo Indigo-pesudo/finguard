@@ -176,6 +176,7 @@ The interface may preview totals, but the backend's calculation is always final.
 - `payments`: customer, date, cash amount, method, reference, idempotency key, request hash
 - `payment_allocations`: payment, invoice, customer, amount
 - `payment_reversals`: payment, reason, who, when
+- `invoice_balances` (a view): received and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
 
 **Expenses and history**
 - `expense_categories`
@@ -453,11 +454,12 @@ Base path: `/api/v1`
 - `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
 - `GET /states` (names and GST codes for forms)
 - `GET, POST /organizations/{orgId}/tax-rates`; `POST /organizations/{orgId}/tax-rates/{id}/retire` (changes are Owner only)
-- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0` (`OVERDUE` arrives with payments; `DRAFT`, `ISSUED` and `VOID` work now)
+- `GET /organizations/{orgId}/invoices?status=OVERDUE&customerId=&page=0`
 - `POST /organizations/{orgId}/invoices`
 - `GET, PUT, DELETE /organizations/{orgId}/invoices/{id}` (changes are for drafts only, and send the version they are based on)
 - `POST /organizations/{orgId}/invoices/{id}/issue` (sends reviewed version and total)
 - `POST /organizations/{orgId}/invoices/{id}/void` (Owner, requires reason)
+- `GET /organizations/{orgId}/payments?invoiceId=&page=0`; `GET /organizations/{orgId}/payments/{id}`
 - `POST /organizations/{orgId}/payments` (requires `Idempotency-Key`)
 - `POST /organizations/{orgId}/payments/{id}/reverse` (Owner, requires reason)
 - `GET, POST /organizations/{orgId}/expenses`
@@ -474,6 +476,8 @@ Example payment:
   "customerId": "…",
   "paidOn": "2026-12-26",
   "amount": "5000.00",
+  "method": "UPI",
+  "reference": null,
   "allocations": [{ "invoiceId": "…", "amount": "5000.00" }]
 }
 ```
