@@ -1393,6 +1393,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/reports/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CorrectionPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/reports/receivables-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["AgingReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/reports/spending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["SpendingReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["SummaryReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/tax-rates": {
         parameters: {
             query?: never;
@@ -1537,6 +1695,20 @@ export interface components {
             /** @enum {string} */
             role: "OWNER" | "ACCOUNTANT" | "VIEWER";
         };
+        AgingAmounts: {
+            days1To30: string;
+            days31To60: string;
+            days61To90: string;
+            notDue: string;
+            over90: string;
+            total: string;
+        };
+        AgingReport: {
+            /** Format: date */
+            asOf: string;
+            customers: components["schemas"]["CustomerAging"][];
+            total: components["schemas"]["AgingAmounts"];
+        };
         Allocation: {
             amount: string;
             /** Format: uuid */
@@ -1567,6 +1739,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        CategorySpending: {
+            amount: string;
+            /** Format: uuid */
+            categoryId: string;
+            categoryName: string;
         };
         Change: {
             after: unknown;
@@ -1601,10 +1779,33 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CorrectionItem: {
+            amount: string;
+            /** Format: date-time */
+            correctedAt: string;
+            name: string;
+            /** Format: date */
+            paidOn: string;
+            reason: string;
+            /** Format: uuid */
+            recordId: string;
+            /** @enum {string} */
+            type: "CUSTOMER_PAYMENT" | "EXPENSE_PAYMENT";
+        };
+        CorrectionPage: {
+            corrections: components["schemas"]["CorrectionItem"][];
+            hasMore: boolean;
+        };
         CorrectionRequest: {
             reason: string;
             /** Format: int64 */
             version: number;
+        };
+        CustomerAging: {
+            amounts: components["schemas"]["AgingAmounts"];
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
         };
         Event: {
             action: string;
@@ -1899,9 +2100,24 @@ export interface components {
         ReverseRequest: {
             reason: string;
         };
+        SpendingReport: {
+            categories: components["schemas"]["CategorySpending"][];
+            total: string;
+        };
         State: {
             code: string;
             name: string;
+        };
+        SummaryReport: {
+            /** Format: date */
+            asOf: string;
+            difference: string;
+            moneyIn: string;
+            moneyOut: string;
+            owedToYou: string;
+            owedToYouOverdue: string;
+            youOwe: string;
+            youOweOverdue: string;
         };
         TaxRateDetails: {
             /** Format: date */
