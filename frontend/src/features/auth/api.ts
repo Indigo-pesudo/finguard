@@ -1,10 +1,10 @@
 import { hashKey, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { ApiError, apiGet, apiPost } from '@/lib/api'
+import { ApiError, apiGet, apiPost, type Schemas } from '@/lib/api'
 
-export type User = { id: string; email: string; displayName: string }
-export type Credentials = { email: string; password: string }
-export type Registration = Credentials & { displayName: string }
+export type User = Schemas['UserResponse']
+export type Credentials = Schemas['LoginRequest']
+export type Registration = Schemas['RegisterRequest']
 
 export const currentUserKey = ['auth', 'me']
 
