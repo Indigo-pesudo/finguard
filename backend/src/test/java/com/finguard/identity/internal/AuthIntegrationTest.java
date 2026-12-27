@@ -6,7 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.finguard.Browser;
+import com.finguard.TestDatabase;
 import com.finguard.TestcontainersConfiguration;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -29,6 +32,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Sends real HTTP requests, so cookies, CSRF checks and stored sessions behave as in a browser. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -51,11 +55,12 @@ class AuthIntegrationTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    PostgreSQLContainer postgres;
+
     @BeforeEach
-    void clearDatabase() {
-        jdbc.update("DELETE FROM spring_session");
-        jdbc.update("DELETE FROM rate_limits");
-        jdbc.update("DELETE FROM users");
+    void clearDatabase() throws SQLException {
+        TestDatabase.clear(postgres);
     }
 
     // Registration
@@ -270,7 +275,7 @@ class AuthIntegrationTest {
                 ? registration("other@example.com", "Other", PASSWORD) : credentials("asha@example.com", PASSWORD);
 
         for (var token : new String[] {null, UUID.randomUUID().toString()}) {
-            var response = browser.post(path, body, token);
+            var response = browser.send("POST", path, body, token);
             assertThat(response.status()).isEqualTo(403);
             assertThat(response.<String>json("$.code")).isEqualTo("CSRF_TOKEN_INVALID");
         }

@@ -1,4 +1,4 @@
-package com.finguard.identity.internal;
+package com.finguard;
 
 import com.jayway.jsonpath.JsonPath;
 import java.io.IOException;
@@ -14,33 +14,48 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /** Behaves like our frontend: keeps cookies, and returns the CSRF cookie as a header. */
-class Browser {
+public class Browser {
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
-    final Map<String, String> cookies = new TreeMap<>();
+    public final Map<String, String> cookies = new TreeMap<>();
     private final String baseUrl;
 
-    Browser(int port) {
+    public Browser(int port) {
         this.baseUrl = "http://127.0.0.1:" + port;
     }
 
-    Response get(String path) {
+    public Response get(String path) {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET());
     }
 
+    public Response post(String path, String json) {
+        return send("POST", path, json);
+    }
+
+    public Response put(String path, String json) {
+        return send("PUT", path, json);
+    }
+
+    public Response delete(String path) {
+        return send("DELETE", path, "");
+    }
+
     /** Fetches a CSRF token first if there is none, as the frontend does. */
-    Response post(String path, String json) {
+    public Response send(String method, String path, String json) {
+        if (method.equals("GET")) {
+            return get(path);
+        }
         if (!cookies.containsKey("XSRF-TOKEN")) {
             get("/api/v1/auth/me");
         }
-        return post(path, json, cookies.get("XSRF-TOKEN"));
+        return send(method, path, json, cookies.get("XSRF-TOKEN"));
     }
 
-    Response post(String path, String json, String csrfHeader) {
+    public Response send(String method, String path, String json, String csrfHeader) {
         var request = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .header("Content-Type", "application/json")
-                .POST(BodyPublishers.ofString(json));
+                .method(method, BodyPublishers.ofString(json));
         if (csrfHeader != null) {
             request.header("X-XSRF-TOKEN", csrfHeader);
         }
@@ -72,21 +87,21 @@ class Browser {
         }
     }
 
-    record Response(HttpResponse<String> raw, List<String> setCookies) {
+    public record Response(HttpResponse<String> raw, List<String> setCookies) {
 
-        int status() {
+        public int status() {
             return raw.statusCode();
         }
 
-        String body() {
+        public String body() {
             return raw.body();
         }
 
-        <T> T json(String path) {
+        public <T> T json(String path) {
             return JsonPath.read(raw.body(), path);
         }
 
-        String setCookie(String name) {
+        public String setCookie(String name) {
             return setCookies.stream().filter(c -> c.startsWith(name + "=")).reduce((a, b) -> b).orElse(null);
         }
     }
