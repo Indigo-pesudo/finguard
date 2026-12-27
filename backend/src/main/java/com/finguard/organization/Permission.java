@@ -16,7 +16,12 @@ public enum Permission {
     VIEW_AUDIT_LOG(OWNER),
 
     VIEW_CONTACTS(OWNER, ACCOUNTANT, VIEWER),
-    EDIT_CONTACTS(OWNER, ACCOUNTANT);
+    EDIT_CONTACTS(OWNER, ACCOUNTANT),
+
+    /** Includes the tax rates, which explain the tax on an invoice. */
+    VIEW_INVOICES(OWNER, ACCOUNTANT, VIEWER),
+    EDIT_DRAFT_INVOICES(OWNER, ACCOUNTANT),
+    EDIT_TAX_RATES(OWNER);
 
     private final Set<Role> roles;
 

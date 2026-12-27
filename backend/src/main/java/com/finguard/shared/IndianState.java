@@ -60,6 +60,19 @@ public enum IndianState {
         return displayName;
     }
 
+    /**
+     * Whether sales within this territory carry UTGST instead of SGST. This follows the definition of
+     * "Union territory" in section 2(8) of the UTGST Act, 2017. Delhi, Puducherry and Jammu and Kashmir
+     * have their own legislatures and use SGST.
+     */
+    public boolean usesUtgst() {
+        return switch (this) {
+            case ANDAMAN_AND_NICOBAR_ISLANDS, LAKSHADWEEP, DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU, LADAKH,
+                    CHANDIGARH -> true;
+            default -> false;
+        };
+    }
+
     public static Optional<IndianState> fromCode(String code) {
         return all().stream().filter(state -> state.code.equals(code)).findFirst();
     }

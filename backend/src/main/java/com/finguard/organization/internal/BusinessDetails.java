@@ -1,5 +1,6 @@
 package com.finguard.organization.internal;
 
+import com.finguard.organization.GstStatus;
 import com.finguard.shared.ApiException;
 import com.finguard.shared.Gstin;
 import jakarta.validation.constraints.NotBlank;

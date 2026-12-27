@@ -3,6 +3,12 @@ package com.finguard.organization;
 import static com.finguard.contacts.ContactApi.contactsOf;
 import static com.finguard.contacts.ContactApi.createContact;
 import static com.finguard.contacts.ContactApi.customer;
+import static com.finguard.invoicing.InvoiceApi.create;
+import static com.finguard.invoicing.InvoiceApi.invoice;
+import static com.finguard.invoicing.InvoiceApi.invoicesOf;
+import static com.finguard.invoicing.InvoiceApi.line;
+import static com.finguard.invoicing.InvoiceApi.taxRate;
+import static com.finguard.invoicing.InvoiceApi.taxRatesOf;
 import static com.finguard.organization.BusinessApi.addMember;
 import static com.finguard.organization.BusinessApi.createBusiness;
 import static com.finguard.organization.BusinessApi.details;
@@ -46,9 +52,11 @@ class TenantAccessTest {
     private record Endpoint(String method, String path, String roles, int success, String body) {
 
         String name() {
-            return method + " " + path;
+            return method + " " + path.split("\\?")[0];
         }
     }
+
+    private static final String DRAFT = invoice("{contactId}", line("Paper", "1", "100", null));
 
     private static final List<Endpoint> ENDPOINTS = List.of(
             new Endpoint("GET", BASE, EVERYONE, 200, ""),
@@ -63,10 +71,31 @@ class TenantAccessTest {
             new Endpoint("GET", BASE + "/contacts/{contactId}", EVERYONE, 200, ""),
             new Endpoint("PUT", BASE + "/contacts/{contactId}", "OWNER ACCOUNTANT", 200, customer("Changed")),
             new Endpoint("POST", BASE + "/contacts/{contactId}/archive", "OWNER ACCOUNTANT", 200, ""),
-            new Endpoint("POST", BASE + "/contacts/{contactId}/restore", "OWNER ACCOUNTANT", 200, ""));
+            new Endpoint("POST", BASE + "/contacts/{contactId}/restore", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("GET", BASE + "/tax-rates", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/tax-rates", "OWNER", 201, taxRate("GST 5%", "5")),
+            new Endpoint("POST", BASE + "/tax-rates/{taxRateId}/retire", "OWNER", 200, ""),
+            new Endpoint("GET", BASE + "/invoices", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/invoices", "OWNER ACCOUNTANT", 201, DRAFT),
+            new Endpoint("GET", BASE + "/invoices/{invoiceId}", EVERYONE, 200, ""),
+            new Endpoint("PUT", BASE + "/invoices/{invoiceId}", "OWNER ACCOUNTANT", 200, DRAFT),
+            // Version 1, because the line above has just changed it.
+            new Endpoint("DELETE", BASE + "/invoices/{invoiceId}?version=1", "OWNER ACCOUNTANT", 204, ""));
 
     /** Existing records of one business, for the placeholders in the paths. */
-    private record Records(String userId, String contactId) {
+    private record Records(String userId, String contactId, String taxRateId, String invoiceId) {
+
+        String fillIn(String text) {
+            return text.replace("{userId}", userId).replace("{contactId}", contactId)
+                    .replace("{taxRateId}", taxRateId).replace("{invoiceId}", invoiceId);
+        }
+    }
+
+    private static Records createRecords(Browser owner, UUID organizationId, String userId, String name) {
+        var contactId = createContact(owner, organizationId, customer("Contact " + name));
+        return new Records(userId, contactId,
+                create(owner, taxRatesOf(organizationId), taxRate("Rate " + name, "18")),
+                create(owner, invoicesOf(organizationId), invoice(contactId, line("Item " + name, "1", "1", null))));
     }
 
     @LocalServerPort
@@ -103,8 +132,8 @@ class TenantAccessTest {
         addMember(ownerA, businessA, "Viewer", "VIEWER");
         addMember(ownerA, businessA, "TargetA", "ACCOUNTANT");
         addMember(ownerB, businessB, "TargetB", "ACCOUNTANT");
-        recordsOfA = new Records(targetA, createContact(ownerA, businessA, customer("Contact A")));
-        recordsOfB = new Records(targetB, createContact(ownerB, businessB, customer("Contact B")));
+        recordsOfA = createRecords(ownerA, businessA, targetA, "A");
+        recordsOfB = createRecords(ownerB, businessB, targetB, "B");
         rolesInA = Map.of("OWNER", ownerA, "ACCOUNTANT", accountant, "VIEWER", viewer);
     }
 
@@ -124,8 +153,8 @@ class TenantAccessTest {
     @Test
     void eachRoleCanDoExactlyWhatTheMatrixAllows() {
         for (var role : List.of("VIEWER", "ACCOUNTANT", "OWNER")) {
-            // A new contact for each role, because the previous role changed the last one.
-            var records = new Records(recordsOfA.userId(), createContact(ownerA, businessA, customer("For " + role)));
+            // New records for each role, because the previous role changed the last ones.
+            var records = createRecords(ownerA, businessA, recordsOfA.userId(), role);
             for (var endpoint : ENDPOINTS) {
                 var expected = endpoint.roles().contains(role) ? endpoint.success() : 403;
                 assertThat(call(rolesInA.get(role), endpoint, businessA, records))
@@ -150,7 +179,7 @@ class TenantAccessTest {
 
     @Test
     void recordsOfAnotherBusinessAreNotFoundThroughYourOwn() {
-        var withRecord = ENDPOINTS.stream().filter(e -> e.path().contains("{userId}") || e.path().contains("{contactId}"))
+        var withRecord = ENDPOINTS.stream().filter(e -> e.path().replace("{organizationId}", "").contains("{"))
                 .toList();
         assertThat(withRecord).isNotEmpty();
         for (var endpoint : withRecord) {
@@ -160,6 +189,8 @@ class TenantAccessTest {
         var contact = ownerB.get(contactsOf(businessB) + "/" + recordsOfB.contactId());
         assertThat(contact.<String>json("$.name")).isEqualTo("Contact B");
         assertThat(contact.<Integer>json("$.version")).isZero();
+        assertThat(ownerB.get(taxRatesOf(businessB)).<List<Boolean>>json("$[*].retired")).containsExactly(false);
+        assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.invoiceId()).<Integer>json("$.version")).isZero();
     }
 
     @Test
@@ -168,6 +199,9 @@ class TenantAccessTest {
                 .containsExactly("Business A");
         assertThat(membersOf(ownerA, businessA)).doesNotContainKeys("ownerb@example.com", "targetb@example.com");
         assertThat(ownerA.get(contactsOf(businessA)).<List<String>>json("$.contacts[*].name"))
+                .containsExactly("Contact A");
+        assertThat(ownerA.get(taxRatesOf(businessA)).<List<String>>json("$[*].name")).containsExactly("Rate A");
+        assertThat(ownerA.get(invoicesOf(businessA)).<List<String>>json("$.invoices[*].customerName"))
                 .containsExactly("Contact A");
         assertThat(ownerA.get(contactsOf(businessA) + "?search=contact").body()).doesNotContain("Contact B");
         assertThat(ownerA.get("/api/v1/organizations/" + businessA + "/audit-events").body())
@@ -201,12 +235,12 @@ class TenantAccessTest {
     }
 
     private int call(Browser browser, Endpoint endpoint, UUID organizationId, Records records) {
-        return browser.send(endpoint.method(), url(endpoint, organizationId, records), endpoint.body()).status();
+        return browser.send(endpoint.method(), url(endpoint, organizationId, records), records.fillIn(endpoint.body()))
+                .status();
     }
 
     private static String url(Endpoint endpoint, UUID organizationId, Records records) {
-        return endpoint.path().replace("{organizationId}", organizationId.toString())
-                .replace("{userId}", records.userId()).replace("{contactId}", records.contactId())
+        return records.fillIn(endpoint.path()).replace("{organizationId}", organizationId.toString())
                 + (endpoint.method().equals("PUT") && !endpoint.path().contains("{userId}") ? "?version=0" : "");
     }
 
