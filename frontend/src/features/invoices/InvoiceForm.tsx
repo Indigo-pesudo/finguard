@@ -3,8 +3,8 @@ import { useEffect } from 'react'
 import { useForm, useFieldArray, useWatch, type FieldPath } from 'react-hook-form'
 import { FormField, SelectField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
+import { ContactField } from '@/features/contacts/ContactField'
 import type { Invoice, InvoiceDetails } from '@/features/invoices/api'
-import { CustomerField } from '@/features/invoices/CustomerField'
 import { emptyLine, invoiceSchema, toDetails, toValues, type InvoiceValues } from '@/features/invoices/formValues'
 import type { Business } from '@/features/organizations/api'
 import { StateField } from '@/features/organizations/StateField'
@@ -58,7 +58,8 @@ export function InvoiceForm({ business, taxRates, initial, onSave, onDirtyChange
           {formError}
         </p>
       )}
-      <CustomerField
+      <ContactField
+        type="CUSTOMER"
         businessId={business.id}
         value={customerId}
         saved={initial && { id: initial.customerId, name: initial.customerName }}

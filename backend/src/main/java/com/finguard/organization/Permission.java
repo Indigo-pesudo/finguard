@@ -26,7 +26,14 @@ public enum Permission {
     VIEW_PAYMENTS(OWNER, ACCOUNTANT, VIEWER),
     RECORD_PAYMENTS(OWNER, ACCOUNTANT),
     REVERSE_PAYMENTS(OWNER),
-    EDIT_TAX_RATES(OWNER);
+    EDIT_TAX_RATES(OWNER),
+
+    /** Expenses include their categories. */
+    VIEW_EXPENSES(OWNER, ACCOUNTANT, VIEWER),
+    /** Record, change and pay. */
+    EDIT_EXPENSES(OWNER, ACCOUNTANT),
+    /** Reopen and void. */
+    CORRECT_EXPENSES(OWNER);
 
     private final Set<Role> roles;
 

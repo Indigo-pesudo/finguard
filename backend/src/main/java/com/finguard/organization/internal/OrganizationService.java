@@ -3,6 +3,7 @@ package com.finguard.organization.internal;
 import com.finguard.audit.AuditLog;
 import com.finguard.audit.AuditLog.Change;
 import com.finguard.organization.OrganizationAccess;
+import com.finguard.organization.OrganizationCreated;
 import com.finguard.organization.Permission;
 import com.finguard.organization.Role;
 import com.finguard.shared.ApiException;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,14 +28,16 @@ class OrganizationService {
     private final MembershipRepository memberships;
     private final OrganizationAccess access;
     private final AuditLog audit;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     OrganizationService(OrganizationRepository organizations, MembershipRepository memberships,
-            OrganizationAccess access, AuditLog audit, Clock clock) {
+            OrganizationAccess access, AuditLog audit, ApplicationEventPublisher events, Clock clock) {
         this.organizations = organizations;
         this.memberships = memberships;
         this.access = access;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -46,6 +50,7 @@ class OrganizationService {
         memberships.save(new Membership(organization.getId(), userId, Role.OWNER, clock.instant()));
         audit.record(organization.getId(), userId, "ORGANIZATION_CREATED", RECORD_TYPE, organization.getId(),
                 Change.between(Map.of(), organization.values()));
+        events.publishEvent(new OrganizationCreated(organization.getId()));
         return OrganizationResponse.from(organization, Role.OWNER);
     }
 

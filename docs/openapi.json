@@ -82,6 +82,33 @@
         "required" : [ "address", "gstStatus", "gstin", "invoicePrefix", "legalName", "roundOffEnabled", "stateCode" ],
         "type" : "object"
       },
+      "CategoryRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "CategoryResponse" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "id", "name" ],
+        "type" : "object"
+      },
       "Change" : {
         "properties" : {
           "after" : { },
@@ -179,6 +206,21 @@
         "required" : [ "address", "archived", "customer", "gstin", "id", "name", "stateCode", "vendor", "version" ],
         "type" : "object"
       },
+      "CorrectionRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
       "Event" : {
         "properties" : {
           "action" : {
@@ -214,6 +256,193 @@
           }
         },
         "required" : [ "action", "actorId", "actorName", "changes", "id", "occurredAt", "recordId", "recordType" ],
+        "type" : "object"
+      },
+      "ExpenseDetails" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "expenseDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "payment" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExpensePaymentDetails"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "amount", "categoryId", "description", "dueDate", "expenseDate", "payment", "vendorId" ],
+        "type" : "object"
+      },
+      "ExpensePage" : {
+        "properties" : {
+          "expenses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseResponse"
+            },
+            "type" : "array"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "expenses", "hasMore" ],
+        "type" : "object"
+      },
+      "ExpensePaymentDetails" : {
+        "properties" : {
+          "method" : {
+            "enum" : [ "CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "CARD", "OTHER" ],
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "method", "paidOn", "reference" ],
+        "type" : "object"
+      },
+      "ExpensePaymentResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "method" : {
+            "enum" : [ "CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "CARD", "OTHER" ],
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : [ "string", "null" ]
+          },
+          "reversal" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExpenseReversal"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "amount", "method", "paidOn", "reference", "reversal" ],
+        "type" : "object"
+      },
+      "ExpenseResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "expenseDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "payments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpensePaymentResponse"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "enum" : [ "UNPAID", "PAID", "VOID" ],
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "vendorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "voided" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExpenseVoid"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "amount", "categoryId", "categoryName", "description", "dueDate", "expenseDate", "id", "overdue", "payments", "status", "vendorId", "vendorName", "version", "voided" ],
+        "type" : "object"
+      },
+      "ExpenseReversal" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          },
+          "reversedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "reversedAt" ],
+        "type" : "object"
+      },
+      "ExpenseVoid" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "voidedAt" ],
         "type" : "object"
       },
       "InvoiceDetails" : {
@@ -557,6 +786,19 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "MarkPaidRequest" : {
+        "properties" : {
+          "payment" : {
+            "$ref" : "#/components/schemas/ExpensePaymentDetails"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "payment", "version" ],
         "type" : "object"
       },
       "MemberResponse" : {
@@ -1427,6 +1669,440 @@
           }
         },
         "tags" : [ "contact-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expense-categories" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-category-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "expense-category-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expense-categories/{categoryId}/archive" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-category-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expense-categories/{categoryId}/restore" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-category-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "UNPAID", "OVERDUE", "PAID", "VOID" ],
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpensePage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}/mark-paid" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkPaidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}/reopen" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}/void" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/invoices" : {

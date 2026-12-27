@@ -3,6 +3,12 @@ package com.finguard.organization;
 import static com.finguard.contacts.ContactApi.contactsOf;
 import static com.finguard.contacts.ContactApi.createContact;
 import static com.finguard.contacts.ContactApi.customer;
+import static com.finguard.expenses.ExpenseApi.categoriesOf;
+import static com.finguard.expenses.ExpenseApi.correction;
+import static com.finguard.expenses.ExpenseApi.expense;
+import static com.finguard.expenses.ExpenseApi.expensesOf;
+import static com.finguard.expenses.ExpenseApi.markPaid;
+import static com.finguard.expenses.ExpenseApi.paidOn;
 import static com.finguard.invoicing.InvoiceApi.create;
 import static com.finguard.invoicing.InvoiceApi.invoice;
 import static com.finguard.invoicing.InvoiceApi.invoicesOf;
@@ -57,7 +63,8 @@ class TenantAccessTest {
     private record Endpoint(String method, String path, String roles, int success, String body) {
 
         String name() {
-            return method + " " + path.split("\\?")[0].replace("readyId", "invoiceId").replace("issuedId", "invoiceId");
+            return method + " " + path.split("\\?")[0].replace("readyId", "invoiceId").replace("issuedId", "invoiceId")
+                    .replace("unpaidId", "expenseId").replace("paidId", "expenseId").replace("wrongId", "expenseId");
         }
     }
 
@@ -92,17 +99,35 @@ class TenantAccessTest {
             new Endpoint("POST", BASE + "/payments", "OWNER ACCOUNTANT", 201,
                     payment("{contactId}", "1", "{payableId}", "1")),
             new Endpoint("GET", BASE + "/payments/{paymentId}", EVERYONE, 200, ""),
-            new Endpoint("POST", BASE + "/payments/{paymentId}/reverse", "OWNER", 200, "{\"reason\": \"Bounced\"}"));
+            new Endpoint("POST", BASE + "/payments/{paymentId}/reverse", "OWNER", 200, "{\"reason\": \"Bounced\"}"),
+            new Endpoint("GET", BASE + "/expense-categories", EVERYONE, 200, ""),
+            // Named after a contact, because names must be unique.
+            new Endpoint("POST", BASE + "/expense-categories", "OWNER ACCOUNTANT", 201, "{\"name\": \"{contactId}\"}"),
+            new Endpoint("POST", BASE + "/expense-categories/{categoryId}/archive", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/expense-categories/{categoryId}/restore", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("GET", BASE + "/expenses", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/expenses", "OWNER ACCOUNTANT", 201,
+                    expense("{categoryId}", "New", "1", null)),
+            new Endpoint("GET", BASE + "/expenses/{expenseId}", EVERYONE, 200, ""),
+            new Endpoint("PUT", BASE + "/expenses/{expenseId}", "OWNER ACCOUNTANT", 200,
+                    expense("{categoryId}", "Changed", "1", null)),
+            new Endpoint("POST", BASE + "/expenses/{unpaidId}/mark-paid", "OWNER ACCOUNTANT", 200,
+                    markPaid(0, "2026-12-02")),
+            new Endpoint("POST", BASE + "/expenses/{paidId}/reopen", "OWNER", 200, correction(0, "Bounced")),
+            new Endpoint("POST", BASE + "/expenses/{wrongId}/void", "OWNER", 200, correction(0, "Mistake")));
 
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
-            String issuedId, String payableId, String paymentId) {
+            String issuedId, String payableId, String paymentId, String categoryId, String expenseId,
+            String unpaidId, String paidId, String wrongId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
                     .replace("{taxRateId}", taxRateId).replace("{invoiceId}", invoiceId)
                     .replace("{readyId}", readyId).replace("{issuedId}", issuedId)
-                    .replace("{payableId}", payableId).replace("{paymentId}", paymentId);
+                    .replace("{payableId}", payableId).replace("{paymentId}", paymentId)
+                    .replace("{categoryId}", categoryId).replace("{expenseId}", expenseId)
+                    .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId);
         }
     }
 
@@ -114,11 +139,17 @@ class TenantAccessTest {
         var payableId = create(owner, invoicesOf(organizationId),
                 invoice(contactId, line("Item " + name, "2", "1", null)));
         assertThat(issue(owner, organizationId, payableId, "2.00").status()).isEqualTo(200);
+        var categoryId = create(owner, categoriesOf(organizationId), "{\"name\": \"Category " + name + "\"}");
+        var unpaid = expense(categoryId, "Expense " + name, "1", null);
         return new Records(userId, contactId,
                 create(owner, taxRatesOf(organizationId), taxRate("Rate " + name, "18")),
                 create(owner, invoicesOf(organizationId), draft), create(owner, invoicesOf(organizationId), draft),
                 issuedId, payableId,
-                create(owner, paymentsOf(organizationId), payment(contactId, "1", payableId, "1")));
+                create(owner, paymentsOf(organizationId), payment(contactId, "1", payableId, "1")), categoryId,
+                create(owner, expensesOf(organizationId), unpaid), create(owner, expensesOf(organizationId), unpaid),
+                create(owner, expensesOf(organizationId),
+                        expense(categoryId, "Expense " + name, "1", paidOn("2026-12-02"))),
+                create(owner, expensesOf(organizationId), unpaid));
     }
 
     @LocalServerPort
@@ -218,6 +249,10 @@ class TenantAccessTest {
                 .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED");
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
+        assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))
+                .containsExactly("UNPAID", "PAID", "UNPAID", "UNPAID");
+        assertThat(ownerB.get(expensesOf(businessB)).<List<Integer>>json("$.expenses[*].version")).containsOnly(0);
+        assertThat(ownerB.get(categoriesOf(businessB)).<List<Boolean>>json("$[*].archived")).containsOnly(false);
     }
 
     @Test
@@ -234,6 +269,12 @@ class TenantAccessTest {
                 .<List<String>>json("$.invoices[*].customerName")).containsOnly("Contact A");
         assertThat(ownerA.get(paymentsOf(businessA)).<List<String>>json("$.payments[*].customerName"))
                 .containsExactly("Contact A");
+        assertThat(ownerA.get(categoriesOf(businessA)).<List<String>>json("$[*].name")).contains("Category A")
+                .doesNotContain("Category B");
+        for (var filter : List.of("", "?status=UNPAID", "?status=PAID")) {
+            assertThat(ownerA.get(expensesOf(businessA) + filter).<List<String>>json("$.expenses[*].description"))
+                    .containsOnly("Expense A");
+        }
         // Another business's customer or invoice in a filter finds nothing.
         assertThat(ownerA.get(invoicesOf(businessA) + "?customerId=" + recordsOfB.contactId())
                 .<List<Object>>json("$.invoices")).isEmpty();

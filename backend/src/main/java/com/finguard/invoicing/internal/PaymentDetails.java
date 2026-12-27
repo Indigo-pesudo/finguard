@@ -1,18 +1,17 @@
 package com.finguard.invoicing.internal;
 
 import com.finguard.shared.ApiException;
+import com.finguard.shared.BusinessDates;
 import com.finguard.shared.Money;
+import com.finguard.shared.PaymentMethod;
+import com.finguard.shared.RequestHash;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -94,12 +93,7 @@ record PaymentDetails(
         // The reference is last, because it is the only free text.
         var content = String.join("|", customerId.toString(), paidOn.toString(), money(amount).toString(),
                 method.name(), split, reference == null ? "" : reference);
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(content.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return RequestHash.of(content);
     }
 
     static BigDecimal money(String text) {

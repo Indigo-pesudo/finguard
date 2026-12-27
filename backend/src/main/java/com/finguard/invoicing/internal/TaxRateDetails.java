@@ -1,6 +1,7 @@
 package com.finguard.invoicing.internal;
 
 import com.finguard.shared.ApiException;
+import com.finguard.shared.BusinessDates;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

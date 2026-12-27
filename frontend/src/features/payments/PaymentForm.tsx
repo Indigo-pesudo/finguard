@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { FormField, SelectField } from '@/components/FormField'
+import { FormField } from '@/components/FormField'
 import { SubmitForm } from '@/components/SubmitForm'
-import { useRecordPayment, type Payment, type PaymentDetails } from '@/features/payments/api'
-import { methodLabels } from '@/features/payments/labels'
-import { todayInIndia } from '@/lib/dates'
+import { paidValues, useRecordPayment, type Payment, type PaymentDetails } from '@/features/payments/api'
+import { PaidFields } from '@/features/payments/PaidFields'
 import { formErrors } from '@/lib/formErrors'
 
 type Props = {
@@ -44,10 +43,8 @@ export function PaymentForm({
             key,
             details: {
               customerId,
-              paidOn: values.paidOn ?? '',
               amount: values.amount ?? '',
-              method: values.method as PaymentDetails['method'],
-              reference: values.reference || null,
+              ...paidValues(values),
               allocations: allocations(values.amount ?? ''),
             },
           },
@@ -65,27 +62,7 @@ export function PaymentForm({
           hint="Only money that reached you. Leave out tax (TDS) that the customer deducted."
           error={fields.amount ?? (singleInvoice ? splitError : undefined)}
         />
-        <FormField
-          label="Payment date"
-          name="paidOn"
-          type="date"
-          defaultValue={todayInIndia()}
-          error={fields.paidOn}
-        />
-        <SelectField label="Method" name="method" error={fields.method}>
-          {Object.entries(methodLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-        <FormField
-          label="Reference (optional)"
-          name="reference"
-          maxLength={100}
-          hint="Such as a UPI or cheque number."
-          error={fields.reference}
-        />
+        <PaidFields errors={fields} />
       </div>
     </SubmitForm>
   )
