@@ -44,6 +44,7 @@ export const actionLabels: Record<string, string> = {
   EXPENSE_CATEGORY_CREATED: 'Added an expense category',
   EXPENSE_CATEGORY_ARCHIVED: 'Archived an expense category',
   EXPENSE_CATEGORY_RESTORED: 'Restored an expense category',
+  ALERT_DISMISSED: 'Dismissed an alert',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -84,4 +85,5 @@ export const fieldLabels: Record<string, string> = {
   vendorName: 'Vendor',
   expenseAmount: 'Amount',
   expenseDate: 'Expense date',
+  alert: 'Alert',
 }

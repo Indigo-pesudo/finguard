@@ -58,6 +58,66 @@
         "required" : [ "asOf", "customers", "total" ],
         "type" : "object"
       },
+      "AlertPage" : {
+        "properties" : {
+          "alerts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AlertResponse"
+            },
+            "type" : "array"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "lastCheckedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "alerts", "hasMore", "lastCheckedAt" ],
+        "type" : "object"
+      },
+      "AlertResponse" : {
+        "properties" : {
+          "happenedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "otherRecordId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "raisedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "recordId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recordType" : {
+            "enum" : [ "EXPENSE", "EXPENSE_CATEGORY", "INVOICE", "CONTACT" ],
+            "type" : "string"
+          },
+          "rule" : {
+            "enum" : [ "LARGE_EXPENSE", "SPENDING_INCREASE", "OVERDUE_INVOICE", "REPEATED_DELAY", "POSSIBLE_DUPLICATE" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "OPEN", "DISMISSED", "RESOLVED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "happenedOn", "id", "message", "otherRecordId", "raisedAt", "recordId", "recordType", "rule", "status" ],
+        "type" : "object"
+      },
       "Allocation" : {
         "properties" : {
           "amount" : {
@@ -184,6 +244,24 @@
           }
         },
         "required" : [ "role" ],
+        "type" : "object"
+      },
+      "CheckResult" : {
+        "properties" : {
+          "checkedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "raised" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resolved" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "checkedAt", "raised", "resolved" ],
         "type" : "object"
       },
       "ContactDetails" : {
@@ -1550,6 +1628,112 @@
           }
         },
         "tags" : [ "organization-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/alerts" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "OPEN",
+            "enum" : [ "OPEN", "DISMISSED", "RESOLVED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlertPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/alerts/check" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/alerts/{alertId}/dismiss" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "alertId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlertResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alert-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/audit-events" : {

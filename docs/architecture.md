@@ -50,7 +50,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 
 *Reports and insights*
 - View dashboard, reports, alerts and forecasts: O, A, V
-- Dismiss alerts, enter cash balances, manage recurring expenses: O, A
+- Check for alerts now, dismiss alerts, enter cash balances, manage recurring expenses: O, A
 - Change alert thresholds: O
 - View audit log: O
 
@@ -74,7 +74,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `invoicing`: invoices, tax calculation, numbering, payments
 - `expenses`: expenses and categories
 - `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
-- `insights`: anomaly rules and forecasts, added after the MVP
+- `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), and forecasts later
 - `audit`: append-only change history
 - `shared`: money rounding, errors, clock; kept very small
 
@@ -184,7 +184,11 @@ The interface may preview totals, but the backend's calculation is always final.
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
 - `audit_events`: who, when, action, record, before/after summary
 
-**Added later, not in the MVP schema:** `anomaly_alerts`, `cash_balance_snapshots`, `recurring_expenses`, and `settlement_adjustments` for TDS and credit notes.
+**Alerts**
+- `alert_settings`: one row per business with its thresholds and last check
+- `anomaly_alerts`: rule, fingerprint, record, evidence, status, and who dismissed it ([decision record 12](adr/0012-anomaly-alerts.md))
+
+**Added later:** `cash_balance_snapshots`, `recurring_expenses`, and `settlement_adjustments` for TDS and credit notes.
 
 **Relationships:** users and businesses are many-to-many through memberships. An invoice has many lines, and each line has many tax rows. Payments and invoices are many-to-many through allocations. An expense can have several expense payments over time, but only one active.
 
@@ -229,6 +233,7 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 - `invoices (organization_id, financial_year, sequence_number)`
 - `payments (organization_id, idempotency_key)`
 - `payment_allocations (organization_id, payment_id, invoice_id)`
+- `anomaly_alerts (organization_id, fingerprint)`, so checking again never repeats an alert
 - `payment_reversals (organization_id, payment_id)`, so a payment is reversed at most once
 - `expense_payments (organization_id, expense_id)` where not reversed, so an expense has at most one active payment
 - `invoices` and `payments`: `(organization_id, customer_id, id)`, as foreign-key targets
@@ -470,6 +475,8 @@ Base path: `/api/v1`
 - `POST /organizations/{orgId}/expenses/{id}/void` (Owner, requires reason)
 - `GET /organizations/{orgId}/reports/summary`, `/spending` and `/corrections`, each with `?from=2026-12-01&to=2026-12-31` (`/corrections` also with `&page=0`)
 - `GET /organizations/{orgId}/reports/receivables-aging` (always as of today)
+- `GET /organizations/{orgId}/alerts?status=OPEN&page=0`; `POST /organizations/{orgId}/alerts/check`
+- `POST /organizations/{orgId}/alerts/{id}/dismiss`
 - `GET /organizations/{orgId}/audit-events` (Owner)
 
 Example payment:
@@ -518,7 +525,7 @@ Defaults below are starting points, adjustable per business.
 - **Repeated delay:** at least 3 of a customer's last 5 paid invoices were over 7 days late.
 - **Possible duplicate expense:** same vendor and amount within 3 days.
 
-Each alert stores its rule, evidence and comparison value. A unique fingerprint prevents repeats, and users can dismiss alerts. Checks run daily and on demand.
+Each alert stores its rule, evidence and comparison value. A unique fingerprint prevents repeats, and users can dismiss alerts. Checks run on demand, and daily once Phase 8B is finished. [Decision record 12](adr/0012-anomaly-alerts.md) gives the exact limits.
 
 **Example:** "₹42,000 is 3.5× your usual ₹12,000 Travel expense, based on 14 expenses."
 

@@ -119,12 +119,15 @@ class TenantAccessTest {
             new Endpoint("GET", BASE + "/reports/summary" + PERIOD, EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/reports/receivables-aging", EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/reports/spending" + PERIOD, EVERYONE, 200, ""),
-            new Endpoint("GET", BASE + "/reports/corrections" + PERIOD, EVERYONE, 200, ""));
+            new Endpoint("GET", BASE + "/reports/corrections" + PERIOD, EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/alerts", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/alerts/{alertId}/dismiss", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/alerts/check", "OWNER ACCOUNTANT", 200, ""));
 
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
             String issuedId, String payableId, String paymentId, String categoryId, String expenseId,
-            String unpaidId, String paidId, String wrongId) {
+            String unpaidId, String paidId, String wrongId, String alertId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
@@ -132,7 +135,8 @@ class TenantAccessTest {
                     .replace("{readyId}", readyId).replace("{issuedId}", issuedId)
                     .replace("{payableId}", payableId).replace("{paymentId}", paymentId)
                     .replace("{categoryId}", categoryId).replace("{expenseId}", expenseId)
-                    .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId);
+                    .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId)
+                    .replace("{alertId}", alertId);
         }
     }
 
@@ -144,6 +148,13 @@ class TenantAccessTest {
         var payableId = create(owner, invoicesOf(organizationId),
                 invoice(contactId, line("Item " + name, "2", "1", null)));
         assertThat(issue(owner, organizationId, payableId, "2.00").status()).isEqualTo(200);
+        // Overdue, so checking raises an alert.
+        var overdueId = create(owner, invoicesOf(organizationId),
+                draft.replace("2026-12-27", "2026-03-31").replace("2027-01-26", "2026-04-30"));
+        assertThat(issue(owner, organizationId, overdueId, "1.00").status()).isEqualTo(200);
+        assertThat(owner.post(alertsOf(organizationId) + "/check", "").status()).isEqualTo(200);
+        var alertId = owner.get(alertsOf(organizationId))
+                .<List<String>>json("$.alerts[?(@.recordId == '" + overdueId + "')].id").getFirst();
         var categoryId = create(owner, categoriesOf(organizationId), "{\"name\": \"Category " + name + "\"}");
         var unpaid = expense(categoryId, "Expense " + name, "1", null);
         return new Records(userId, contactId,
@@ -154,7 +165,11 @@ class TenantAccessTest {
                 create(owner, expensesOf(organizationId), unpaid), create(owner, expensesOf(organizationId), unpaid),
                 create(owner, expensesOf(organizationId),
                         expense(categoryId, "Expense " + name, "1", paidOn("2026-12-02"))),
-                create(owner, expensesOf(organizationId), unpaid));
+                create(owner, expensesOf(organizationId), unpaid), alertId);
+    }
+
+    private static String alertsOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/alerts";
     }
 
     @LocalServerPort
@@ -251,13 +266,15 @@ class TenantAccessTest {
         assertThat(ownerB.get(taxRatesOf(businessB)).<List<Boolean>>json("$[*].retired")).containsExactly(false);
         assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.invoiceId()).<Integer>json("$.version")).isZero();
         assertThat(ownerB.get(invoicesOf(businessB)).<List<String>>json("$.invoices[*].status"))
-                .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED");
+                .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED", "ISSUED");
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
         assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))
                 .containsExactly("UNPAID", "PAID", "UNPAID", "UNPAID");
         assertThat(ownerB.get(expensesOf(businessB)).<List<Integer>>json("$.expenses[*].version")).containsOnly(0);
         assertThat(ownerB.get(categoriesOf(businessB)).<List<Boolean>>json("$[*].archived")).containsOnly(false);
+        assertThat(ownerB.get(alertsOf(businessB)).<List<String>>json("$.alerts[*].id"))
+                .containsExactly(recordsOfB.alertId());
     }
 
     @Test
@@ -285,6 +302,8 @@ class TenantAccessTest {
                 .containsExactly("Contact A");
         assertThat(ownerA.get(reports + "/spending" + PERIOD).<List<String>>json("$.categories[*].categoryName"))
                 .containsExactly("Category A");
+        assertThat(ownerA.get(alertsOf(businessA)).<List<String>>json("$.alerts[*].message")).singleElement()
+                .asString().contains("Contact A");
         // Another business's customer or invoice in a filter finds nothing.
         assertThat(ownerA.get(invoicesOf(businessA) + "?customerId=" + recordsOfB.contactId())
                 .<List<Object>>json("$.invoices")).isEmpty();
