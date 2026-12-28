@@ -53,8 +53,8 @@ Docker must be running for backend tests. On macOS or Linux, use `./mvnw`.
 - **In `backend/`:** `.\mvnw.cmd verify`
 - **In `frontend/`:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`
 
-Run the relevant checks for every feature, including security and dependency checks. Playwright
-end-to-end tests arrive in Phase 7.
+Run the relevant checks for every feature, including security and dependency checks. The
+Playwright end-to-end tests run against the Docker demo. See "Browser tests" in `README.md`.
 
 - If a test fails, find the cause. Never disable a test or weaken an assertion to make it pass.
 - Only report a test as passed if it was actually run.
