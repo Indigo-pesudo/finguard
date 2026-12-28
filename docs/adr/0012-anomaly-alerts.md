@@ -1,12 +1,11 @@
 # 12. Anomaly alerts
 
-- **Status:** accepted when the Phase 8A pull request is merged
+- **Status:** accepted when the Phase 8B pull request is merged
 - **Date:** 2026-12-28
 
 ## Context
 
 Section 11 of the architecture names five rules. This record covers what it left open, and how alerts are kept.
-Phase 8A adds the rules and the API. Daily checks, changing the thresholds and the screens follow in Phase 8B.
 
 ## Decision
 
@@ -34,6 +33,18 @@ Phase 8A adds the rules and the API. Daily checks, changing the thresholds and t
 - Each check locks the settings of the business, so two checks at once cannot get in each other's way.
 - The figures, including what an amount was compared with, are stored together as `evidence`. The sentence is written
   when it is read, so wording can improve without changing data.
+
+**When checks run**
+- Every hour, FinGuard checks the businesses that have not been checked since midnight in India. A fixed time at night
+  would be missed whenever the computer is off.
+- Each business has its own transaction, so a problem with one does not stop the others. It is tried again an hour later.
+- `finguard.alerts.daily-check=false` switches this off, as the tests do.
+
+**Limits an Owner can change**
+- Everyone can see them. Only an Owner can change them, and the activity log shows the old and new values.
+- Saving checks again at once, so the open alerts always match the limits.
+- The 12 months of history, the 90 days and the spread of 3 deviations are fixed, because they are hard to explain in
+  a form and rarely need changing.
 
 **Boundaries**
 - `insights` reads through `InvoiceHistory` and `ExpenseHistory`, the public classes of their modules. The exception in
