@@ -1,0 +1,27 @@
+package com.finguard.shared;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+/** Dates as a business in India sees them. */
+public final class BusinessDates {
+
+    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+    private static final int FIRST_YEAR = 2000;
+    private static final int LAST_YEAR = 2099;
+
+    private BusinessDates() {
+    }
+
+    public static LocalDate today(Clock clock) {
+        return LocalDate.ofInstant(clock.instant(), INDIA);
+    }
+
+    /** Catches typing mistakes such as the year 0206. */
+    public static void check(String field, LocalDate date) {
+        if (date.getYear() < FIRST_YEAR || date.getYear() > LAST_YEAR) {
+            throw ApiException.invalidField(field, "Check the year of this date.");
+        }
+    }
+}

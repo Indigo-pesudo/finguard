@@ -20,6 +20,9 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Not managed by Spring Boot. The 2.2 line is made for Spring Boot 4.2. -->
+        <spring-modulith.version>2.2.0</spring-modulith.version>
+        <springdoc.version>3.3.1</springdoc.version>
     </properties>
 
     <dependencies>
@@ -27,6 +30,20 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- Checks request formats, such as email addresses and lengths -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Login, CSRF protection, and sessions stored in PostgreSQL -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-session-jdbc</artifactId>
         </dependency>
         <!-- Health endpoint, including the database connection -->
         <dependency>
@@ -57,6 +74,26 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Describes the API, so TypeScript types can be generated. Tests only: the running
+             application does not publish its description. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Checks that modules use only each other's public classes -->
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-core</artifactId>
+            <version>${spring-modulith.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

@@ -16,6 +16,8 @@ backend/target/
 node_modules/
 frontend/dist/
 frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
 *.tsbuildinfo
 
 # Logs, editors and operating systems

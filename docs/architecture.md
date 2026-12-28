@@ -44,7 +44,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 - View payments and expenses: O, A, V
 - Record payments: O, A
 - Reverse payments, with a reason: O
-- Record expenses, edit unpaid expenses, mark expenses paid: O, A
+- Record expenses, edit unpaid expenses, mark expenses paid, manage expense categories: O, A
 - Reopen a paid expense, with a mandatory reason and audit event: O
 - Void an expense, with a mandatory reason and audit event: O
 
@@ -73,7 +73,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `contacts`: customers and vendors
 - `invoicing`: invoices, tax calculation, numbering, payments
 - `expenses`: expenses and categories
-- `reporting`: read-only dashboard and report queries
+- `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
 - `insights`: anomaly rules and forecasts, added after the MVP
 - `audit`: append-only change history
 - `shared`: money rounding, errors, clock; kept very small
@@ -162,23 +162,24 @@ The interface may preview totals, but the backend's calculation is always final.
 **Access and setup**
 - `organizations`: the tenant itself; legal name, address, state code, GST status, optional GSTIN, invoice prefix, round-off setting
 - `memberships`: user and role
-- `contacts`: name, customer and/or vendor flag, optional GSTIN, state, address
-- `tax_rates`: name, treatment (taxable, nil-rated, exempt), effective dates, active flag
+- `contacts`: name, customer and/or vendor flag, optional GSTIN, state, optional address, archived time ([decision record 5](adr/0005-contacts-and-generated-types.md))
+- `tax_rates`: name, treatment (taxable, nil-rated, exempt), effective dates, retired time ([decision record 6](adr/0006-tax-rates-and-draft-invoices.md))
 - `tax_rate_components`: intra-state or inter-state, tax type, percentage
 
 **Invoicing**
-- `invoice_sequences`: financial year, next number
+- `invoice_sequences`: financial year, last number, last invoice date ([decision record 7](adr/0007-issuing-invoices.md))
 - `invoices`: customer, status, number, dates, place of supply, snapshots, totals, round-off, version, void details
-- `invoice_lines`: description, HSN/SAC, quantity, unit price, gross, discount, taxable amount, tax treatment
+- `invoice_lines`: description, HSN/SAC, quantity, optional unit, unit price, gross, discount, taxable amount, tax treatment
 - `invoice_line_taxes`: tax type, rate, taxable amount, tax amount
 
 **Payments**
 - `payments`: customer, date, cash amount, method, reference, idempotency key, request hash
 - `payment_allocations`: payment, invoice, customer, amount
 - `payment_reversals`: payment, reason, who, when
+- `invoice_balances` (a view): received and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
 
 **Expenses and history**
-- `expense_categories`
+- `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
 - `expenses`: vendor, category, amount, expense date, due date, version, void details
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
 - `audit_events`: who, when, action, record, before/after summary
@@ -428,12 +429,15 @@ Links to the original customer and rate remain for navigation only. Issued invoi
 - Cookie flags: `HttpOnly`, `SameSite=Lax`, and `Secure` when served over HTTPS
 - New session ID after login, Spring Security CSRF tokens, strong password hashing, login rate limiting
 - Sessions stored in PostgreSQL through Spring Session JDBC, so restarts do not log everyone out
+- Exact limits and settings are in [decision record 3](adr/0003-login-and-sessions.md)
 
 **Preventing cross-business access**
 1. The business ID is in the URL, and the backend checks membership and role on every request.
 2. Repository methods always require it, such as `findByIdAndOrganizationId`.
 3. Composite foreign keys block cross-business links.
 4. A record from another business returns 404, so its existence is not revealed.
+
+[Decision record 4](adr/0004-business-access-and-audit.md) explains how these checks are enforced.
 
 PostgreSQL row-level security is a possible extra layer later; it adds connection and debugging complexity now.
 
@@ -443,19 +447,29 @@ Base path: `/api/v1`
 
 - `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me`
 - `GET, POST /organizations`
-- `POST /organizations/{orgId}/members`
-- `GET /organizations/{orgId}/invoices?status=OVERDUE&page=0`
+- `GET, PUT /organizations/{orgId}` (`PUT` is Owner only and sends the version it is based on)
+- `GET, POST /organizations/{orgId}/members`; `PUT, DELETE /organizations/{orgId}/members/{userId}` (changes are Owner only)
+- `GET, POST /organizations/{orgId}/contacts?search=&type=CUSTOMER&archived=false&page=0`
+- `GET, PUT /organizations/{orgId}/contacts/{id}` (`PUT` sends the version it is based on)
+- `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
+- `GET /states` (names and GST codes for forms)
+- `GET, POST /organizations/{orgId}/tax-rates`; `POST /organizations/{orgId}/tax-rates/{id}/retire` (changes are Owner only)
+- `GET /organizations/{orgId}/invoices?status=OVERDUE&customerId=&page=0`
 - `POST /organizations/{orgId}/invoices`
-- `PUT /organizations/{orgId}/invoices/{id}` (drafts only)
+- `GET, PUT, DELETE /organizations/{orgId}/invoices/{id}` (changes are for drafts only, and send the version they are based on)
 - `POST /organizations/{orgId}/invoices/{id}/issue` (sends reviewed version and total)
 - `POST /organizations/{orgId}/invoices/{id}/void` (Owner, requires reason)
+- `GET /organizations/{orgId}/payments?invoiceId=&page=0`; `GET /organizations/{orgId}/payments/{id}`
 - `POST /organizations/{orgId}/payments` (requires `Idempotency-Key`)
 - `POST /organizations/{orgId}/payments/{id}/reverse` (Owner, requires reason)
-- `GET, POST /organizations/{orgId}/expenses`
+- `GET, POST /organizations/{orgId}/expense-categories`; `POST /organizations/{orgId}/expense-categories/{id}/archive`, `/restore`
+- `GET /organizations/{orgId}/expenses?status=OVERDUE&page=0`; `POST /organizations/{orgId}/expenses` (requires `Idempotency-Key`)
+- `GET, PUT /organizations/{orgId}/expenses/{id}` (`PUT` is for unpaid expenses only, and sends the version it is based on)
 - `POST /organizations/{orgId}/expenses/{id}/mark-paid`
 - `POST /organizations/{orgId}/expenses/{id}/reopen` (Owner, requires reason)
 - `POST /organizations/{orgId}/expenses/{id}/void` (Owner, requires reason)
-- `GET /organizations/{orgId}/reports/receivables-aging`
+- `GET /organizations/{orgId}/reports/summary`, `/spending` and `/corrections`, each with `?from=2026-12-01&to=2026-12-31` (`/corrections` also with `&page=0`)
+- `GET /organizations/{orgId}/reports/receivables-aging` (always as of today)
 - `GET /organizations/{orgId}/audit-events` (Owner)
 
 Example payment:
@@ -465,13 +479,15 @@ Example payment:
   "customerId": "…",
   "paidOn": "2026-12-26",
   "amount": "5000.00",
+  "method": "UPI",
+  "reference": null,
   "allocations": [{ "invoiceId": "…", "amount": "5000.00" }]
 }
 ```
 
 **Validation:** request format is checked at the controller, business rules in the service, and final guarantees in database constraints.
 
-**Errors** use Problem Details with a stable code: 400 invalid input, 401 not logged in, 403 role not allowed, 404 not found, 409 conflict, 422 business rule broken. Internal details are never returned.
+**Errors** use Problem Details with a stable code: 400 invalid input, 401 not logged in, 403 role not allowed or CSRF token invalid, 404 not found, 409 conflict, 422 business rule broken, 429 too many attempts. Internal details are never returned.
 
 ### Decision: REST with explicit actions
 - **Meaning:** URLs name business records; special operations get named actions.
@@ -592,7 +608,7 @@ Consider exponential smoothing only if it beats this baseline in backtests. Cons
 ## 13. Docker development and versions
 
 - **Daily work:** PostgreSQL in Docker; Spring Boot on port 8080 and Vite on 5173 run directly on Windows. Vite forwards `/api` to the backend.
-- **Full demo:** Nginx, backend and PostgreSQL all run through Compose.
+- **Full demo:** Nginx, backend and PostgreSQL all run through `compose.demo.yaml` ([decision record 11](adr/0011-demo-and-browser-tests.md)).
 - PostgreSQL uses a named volume, a health check and a port bound to `127.0.0.1`.
 - The backend also listens only on `127.0.0.1`. The Docker demo sets `SERVER_ADDRESS=0.0.0.0` inside its container.
 - Keep the project on the Windows drive while its tools run on Windows. Move it into WSL only if the tools move too.
@@ -609,9 +625,10 @@ Consider exponential smoothing only if it beats this baseline in backtests. Cons
 
 **When dependencies arrive**
 - **Phase 0:** Spring Data JPA, Flyway, Testcontainers, Spring Boot Actuator (health check only), React Router, TanStack Query
-- **Phase 1:** Spring Security, Spring Session JDBC
+- **Phase 1:** Spring Security, Spring Session JDBC, Spring Boot Validation
 - **Phase 2:** Spring Modulith, for boundary tests only
-- **Phase 3:** OpenAPI types, React Hook Form, Zod
+- **Phase 3:** OpenAPI types (`openapi-typescript`, and `springdoc-openapi` for tests only)
+- **Phase 4:** React Hook Form, Zod
 - **Phase 7:** Playwright
 
 Essential: JPA, Flyway, Spring Security and Testcontainers. The others are useful but replaceable.
@@ -623,6 +640,7 @@ Essential: JPA, Flyway, Spring Security and Testcontainers. The others are usefu
 **Checks on each pull request**
 - Backend: compile, tests, migrations, module boundaries
 - Frontend: lint, type-check, tests, build
+- End-to-end: build the demo images, then the core journeys in Chromium
 - Security: Dependabot, dependency review, CodeQL, secret scanning with push protection
 
 **Workflow:** protected `main`, short branches, small pull requests, and messages such as `feat: issue invoice with tax snapshot`.

@@ -1,0 +1,46 @@
+package com.finguard.expenses;
+
+import com.finguard.Browser;
+import java.util.List;
+import java.util.UUID;
+
+/** Shortcuts for setting up expenses through the real API. */
+public final class ExpenseApi {
+
+    private ExpenseApi() {
+    }
+
+    public static String expensesOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/expenses";
+    }
+
+    public static String categoriesOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/expense-categories";
+    }
+
+    /** One of the categories that every business starts with. */
+    public static String categoryId(Browser browser, UUID organizationId, String name) {
+        return browser.get(categoriesOf(organizationId)).<List<String>>json("$[?(@.name == '" + name + "')].id")
+                .getFirst();
+    }
+
+    /** Dated 1 December 2026, due on 15 December, without a vendor. {@code payment} is null when unpaid. */
+    public static String expense(String categoryId, String description, String amount, String payment) {
+        return """
+                {"categoryId": "%s", "vendorId": null, "description": "%s", "amount": "%s",
+                 "expenseDate": "2026-12-01", "dueDate": "2026-12-15", "payment": %s}"""
+                .formatted(categoryId, description, amount, payment);
+    }
+
+    public static String paidOn(String date) {
+        return "{\"paidOn\": \"%s\", \"method\": \"UPI\", \"reference\": \"R-1\"}".formatted(date);
+    }
+
+    public static String markPaid(int version, String date) {
+        return "{\"version\": %d, \"payment\": %s}".formatted(version, paidOn(date));
+    }
+
+    public static String correction(int version, String reason) {
+        return "{\"version\": %d, \"reason\": \"%s\"}".formatted(version, reason);
+    }
+}

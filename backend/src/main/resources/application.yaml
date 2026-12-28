@@ -27,10 +27,22 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  session:
+    jdbc:
+      # Flyway creates the session tables.
+      initialize-schema: never
 
 server:
   # Only this computer can connect. A container needs SERVER_ADDRESS=0.0.0.0.
   address: ${SERVER_ADDRESS:127.0.0.1}
+  servlet:
+    session:
+      # Users are logged out after this long without a request.
+      timeout: 30m
+      cookie:
+        # JavaScript cannot read the cookie. It is also marked Secure on HTTPS requests.
+        http-only: true
+        same-site: lax
 
 management:
   endpoints:
