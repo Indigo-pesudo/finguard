@@ -36,7 +36,11 @@ public enum Permission {
     CORRECT_EXPENSES(OWNER),
 
     /** The dashboard. */
-    VIEW_REPORTS(OWNER, ACCOUNTANT, VIEWER);
+    VIEW_REPORTS(OWNER, ACCOUNTANT, VIEWER),
+
+    VIEW_ALERTS(OWNER, ACCOUNTANT, VIEWER),
+    /** Check now and dismiss. */
+    MANAGE_ALERTS(OWNER, ACCOUNTANT);
 
     private final Set<Role> roles;
 

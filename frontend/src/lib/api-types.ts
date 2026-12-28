@@ -239,6 +239,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    status?: "OPEN" | "DISMISSED" | "RESOLVED";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["AlertPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/alerts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CheckResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/alerts/{alertId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    alertId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["AlertResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/audit-events": {
         parameters: {
             query?: never;
@@ -1709,6 +1824,31 @@ export interface components {
             customers: components["schemas"]["CustomerAging"][];
             total: components["schemas"]["AgingAmounts"];
         };
+        AlertPage: {
+            alerts: components["schemas"]["AlertResponse"][];
+            hasMore: boolean;
+            /** Format: date-time */
+            lastCheckedAt: string | null;
+        };
+        AlertResponse: {
+            /** Format: date */
+            happenedOn: string;
+            /** Format: uuid */
+            id: string;
+            message: string;
+            /** Format: uuid */
+            otherRecordId: string | null;
+            /** Format: date-time */
+            raisedAt: string;
+            /** Format: uuid */
+            recordId: string;
+            /** @enum {string} */
+            recordType: "EXPENSE" | "EXPENSE_CATEGORY" | "INVOICE" | "CONTACT";
+            /** @enum {string} */
+            rule: "LARGE_EXPENSE" | "SPENDING_INCREASE" | "OVERDUE_INVOICE" | "REPEATED_DELAY" | "POSSIBLE_DUPLICATE";
+            /** @enum {string} */
+            status: "OPEN" | "DISMISSED" | "RESOLVED";
+        };
         Allocation: {
             amount: string;
             /** Format: uuid */
@@ -1753,6 +1893,14 @@ export interface components {
         ChangeRoleRequest: {
             /** @enum {string} */
             role: "OWNER" | "ACCOUNTANT" | "VIEWER";
+        };
+        CheckResult: {
+            /** Format: date-time */
+            checkedAt: string;
+            /** Format: int32 */
+            raised: number;
+            /** Format: int32 */
+            resolved: number;
         };
         ContactDetails: {
             address: string | null;
