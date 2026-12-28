@@ -40,7 +40,8 @@ public enum Permission {
 
     VIEW_ALERTS(OWNER, ACCOUNTANT, VIEWER),
     /** Check now and dismiss. */
-    MANAGE_ALERTS(OWNER, ACCOUNTANT);
+    MANAGE_ALERTS(OWNER, ACCOUNTANT),
+    EDIT_ALERT_LIMITS(OWNER);
 
     private final Set<Role> roles;
 

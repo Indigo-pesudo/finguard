@@ -1,4 +1,4 @@
-package com.finguard.insights;
+package com.finguard.insights.internal;
 
 import static com.finguard.contacts.ContactApi.contact;
 import static com.finguard.contacts.ContactApi.createContact;
@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -60,6 +61,9 @@ class AlertIntegrationTest {
 
     @Autowired
     ChosenClock clock;
+
+    @Autowired
+    DailyAlertCheck dailyCheck;
 
     private Browser asha;
     private UUID shop;
@@ -194,6 +198,81 @@ class AlertIntegrationTest {
     void refusesAnUnknownStatusOrPage() {
         assertThat(alerts("SECRET").status()).isEqualTo(400);
         assertThat(alerts("OPEN&page=-1").status()).isEqualTo(400);
+    }
+
+    @Test
+    void everyBusinessIsCheckedOncePerDayInIndia() {
+        var other = createBusiness(asha, "Second shop");
+        issued(createContact(asha, shop, customer("Ravi")), "100", "2026-12-01", "2026-12-28");
+        dailyCheck.run();
+        assertThat(lastChecked(shop)).isEqualTo("2026-12-28T06:30:00Z");
+        assertThat(lastChecked(other)).isEqualTo("2026-12-28T06:30:00Z");
+
+        // One second before midnight in India, it is still the same day.
+        clock.now = Instant.parse("2026-12-28T18:29:59Z");
+        dailyCheck.run();
+        assertThat(lastChecked(shop)).isEqualTo("2026-12-28T06:30:00Z");
+        assertThat(messages("OPEN")).isEmpty();
+
+        clock.now = Instant.parse("2026-12-28T18:30:00Z");
+        dailyCheck.run();
+        assertThat(lastChecked(shop)).isEqualTo("2026-12-28T18:30:00Z");
+        assertThat(lastChecked(other)).isEqualTo("2026-12-28T18:30:00Z");
+        assertThat(messages("OPEN")).hasSize(1);
+        assertThat(alerts("DISMISSED").<Integer>json("$.openCount")).isEqualTo(1);
+    }
+
+    @Test
+    void newLimitsApplyAtOnceAndAreInTheActivityLog() {
+        recordEverything();
+        check();
+        assertThat(asha.get(alertsOf() + "/limits").body()).contains("\"largeMultiple\":\"2\"")
+                .contains("\"increaseMinAmount\":\"5000.00\"");
+        // The flight was 9 times the usual amount, and the next pair of expenses was 4 days apart.
+        assertThat(saveLimits(0, "9", "3", "5", "4").status()).isEqualTo(200);
+        assertThat(messages("OPEN")).hasSize(5).noneMatch(m -> m.contains("Flight")).anyMatch(m -> m.contains("Ink"));
+        var event = asha.get(ORGANIZATIONS + "/" + shop + "/audit-events");
+        assertThat(event.<String>json("$.events[0].action")).isEqualTo("ALERT_LIMITS_UPDATED");
+        assertThat(event.<Map<String, Object>>json("$.events[0].changes"))
+                .containsOnlyKeys("largeMultiple", "duplicateDays");
+
+        assertThat(saveLimits(0, "3", "3", "5", "4").<String>json("$.code")).isEqualTo("CHANGED_BY_SOMEONE_ELSE");
+        // Saving the same limits again changes nothing.
+        assertThat(saveLimits(1, "9.00", "3", "5", "4").<Integer>json("$.version")).isEqualTo(1);
+        assertThat(saveLimits(1, "2", "3", "5", "3").<Integer>json("$.version")).isEqualTo(2);
+        assertThat(messages("OPEN")).anyMatch(m -> m.contains("Flight")).noneMatch(m -> m.contains("Ink"));
+    }
+
+    @Test
+    void refusesWrongLimits() {
+        for (var wrong : List.of("", "1", "1.001", "-2", "101", "two", "1e1")) {
+            assertThat(errors(saveLimits(0, wrong, "3", "5", "3"))).as(wrong).containsOnlyKeys("largeMultiple");
+        }
+        assertThat(errors(saveLimits(0, "2", "6", "5", "3"))).containsOnlyKeys("delayMinLate");
+        assertThat(errors(saveLimits(0, "2", "0", "5", "3"))).containsOnlyKeys("delayMinLate");
+        assertThat(errors(saveLimits(0, "2", "3", "21", "3"))).containsOnlyKeys("delayInvoices");
+        assertThat(errors(saveLimits(0, "2", "3", "5", "32"))).containsOnlyKeys("duplicateDays");
+        assertThat(errors(asha.put(alertsOf() + "/limits?version=0", "{}"))).containsOnlyKeys("largeMultiple");
+        // The outermost allowed values also satisfy the database.
+        assertThat(saveLimits(0, "1.01", "1", "1", "0").status()).isEqualTo(200);
+        assertThat(saveLimits(1, "100", "20", "20", "31").status()).isEqualTo(200);
+    }
+
+    private Browser.Response saveLimits(int version, String largeMultiple, String minLate, String invoices,
+            String duplicateDays) {
+        return asha.put(alertsOf() + "/limits?version=" + version, """
+                {"largeMultiple": "%s", "largeMinHistory": "8", "increasePercentage": "50",
+                 "increaseMinAmount": "5000", "delayMinLate": "%s", "delayInvoices": "%s", "delayDays": "7",
+                 "duplicateDays": "%s"}""".formatted(largeMultiple, minLate, invoices, duplicateDays));
+    }
+
+    private static Map<String, String> errors(Browser.Response response) {
+        assertThat(response.status()).as(response.body()).isEqualTo(400);
+        return response.json("$.errors");
+    }
+
+    private String lastChecked(UUID business) {
+        return asha.get(ORGANIZATIONS + "/" + business + "/alerts").json("$.lastCheckedAt");
     }
 
     private void recordEverything() {

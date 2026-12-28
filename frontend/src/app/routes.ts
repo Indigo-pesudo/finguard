@@ -12,6 +12,8 @@ import { CategoriesPage } from '@/features/expenses/CategoriesPage'
 import { ExpensePage } from '@/features/expenses/ExpensePage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { NewExpensePage } from '@/features/expenses/NewExpensePage'
+import { AlertLimitsPage } from '@/features/insights/AlertLimitsPage'
+import { AlertsPage } from '@/features/insights/AlertsPage'
 import { InvoicePage } from '@/features/invoices/InvoicePage'
 import { InvoicesPage } from '@/features/invoices/InvoicesPage'
 import { NewInvoicePage } from '@/features/invoices/NewInvoicePage'
@@ -55,6 +57,8 @@ export const routes: RouteObject[] = [
               { path: 'expenses/new', Component: NewExpensePage },
               { path: 'expenses/categories', Component: CategoriesPage },
               { path: 'expenses/:expenseId', Component: ExpensePage },
+              { path: 'alerts', Component: AlertsPage },
+              { path: 'alerts/limits', Component: AlertLimitsPage },
               { path: 'tax-rates', Component: TaxRatesPage },
               { path: 'members', Component: MembersPage },
               { path: 'activity', Component: ActivityPage },

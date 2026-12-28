@@ -45,6 +45,7 @@ export const actionLabels: Record<string, string> = {
   EXPENSE_CATEGORY_ARCHIVED: 'Archived an expense category',
   EXPENSE_CATEGORY_RESTORED: 'Restored an expense category',
   ALERT_DISMISSED: 'Dismissed an alert',
+  ALERT_LIMITS_UPDATED: 'Changed the alert limits',
 }
 
 export const fieldLabels: Record<string, string> = {
@@ -86,4 +87,12 @@ export const fieldLabels: Record<string, string> = {
   expenseAmount: 'Amount',
   expenseDate: 'Expense date',
   alert: 'Alert',
+  largeMultiple: 'Large expense, times the usual amount',
+  largeMinHistory: 'Large expense, earlier expenses needed',
+  increasePercentage: 'Spending increase, percent',
+  increaseMinAmount: 'Spending increase, smallest amount',
+  delayMinLate: 'Often pays late, late invoices',
+  delayInvoices: 'Often pays late, invoices to look at',
+  delayDays: 'Often pays late, days that are fine',
+  duplicateDays: 'Possible duplicate, most days between',
 }

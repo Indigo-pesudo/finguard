@@ -55,3 +55,8 @@ management:
     health:
       probes:
         enabled: false
+
+finguard:
+  alerts:
+    # Checks each business once a day, soon after midnight in India or when the application starts.
+    daily-check: true

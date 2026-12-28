@@ -122,7 +122,12 @@ class TenantAccessTest {
             new Endpoint("GET", BASE + "/reports/corrections" + PERIOD, EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/alerts", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/alerts/{alertId}/dismiss", "OWNER ACCOUNTANT", 200, ""),
-            new Endpoint("POST", BASE + "/alerts/check", "OWNER ACCOUNTANT", 200, ""));
+            new Endpoint("POST", BASE + "/alerts/check", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("GET", BASE + "/alerts/limits", EVERYONE, 200, ""),
+            new Endpoint("PUT", BASE + "/alerts/limits", "OWNER", 200, """
+                    {"largeMultiple": "3", "largeMinHistory": "8", "increasePercentage": "50",
+                     "increaseMinAmount": "5000", "delayMinLate": "3", "delayInvoices": "5", "delayDays": "7",
+                     "duplicateDays": "3"}"""));
 
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
@@ -275,6 +280,7 @@ class TenantAccessTest {
         assertThat(ownerB.get(categoriesOf(businessB)).<List<Boolean>>json("$[*].archived")).containsOnly(false);
         assertThat(ownerB.get(alertsOf(businessB)).<List<String>>json("$.alerts[*].id"))
                 .containsExactly(recordsOfB.alertId());
+        assertThat(ownerB.get(alertsOf(businessB) + "/limits").<Integer>json("$.version")).isZero();
     }
 
     @Test

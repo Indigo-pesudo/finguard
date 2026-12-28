@@ -5,6 +5,7 @@ import com.finguard.audit.AuditLog.Change;
 import com.finguard.expenses.ExpenseHistory;
 import com.finguard.insights.internal.AlertResponse.AlertPage;
 import com.finguard.insights.internal.AlertResponse.CheckResult;
+import com.finguard.insights.internal.AlertResponse.LimitsResponse;
 import com.finguard.invoicing.InvoiceHistory;
 import com.finguard.shared.ApiException;
 import com.finguard.shared.BusinessDates;
@@ -70,7 +71,7 @@ class AlertService {
                 .param("limit", PAGE_SIZE + 1).param("offset", (long) page * PAGE_SIZE)
                 .query((row, n) -> response(row)).list();
         return new AlertPage(alerts.stream().limit(PAGE_SIZE).toList(), alerts.size() > PAGE_SIZE,
-                settings.lastCheckedAt(organizationId));
+                countOpen(organizationId), settings.lastCheckedAt(organizationId));
     }
 
     /**
@@ -79,7 +80,7 @@ class AlertService {
      */
     @Transactional
     public CheckResult check(UUID organizationId) {
-        var limits = settings.lock(organizationId);
+        var limits = settings.lock(organizationId).limits();
         var now = clock.instant();
         var saved = jdbc.sql("""
                         SELECT id, fingerprint, status FROM anomaly_alerts WHERE organization_id = :organizationId""")
@@ -131,6 +132,47 @@ class AlertService {
         audit.record(organizationId, userId, "ALERT_DISMISSED", "ALERT", alertId,
                 Map.of("alert", new Change(null, alert.message())));
         return get(organizationId, alertId);
+    }
+
+    @Transactional(readOnly = true)
+    public LimitsResponse limits(UUID organizationId) {
+        return response(settings.get(organizationId));
+    }
+
+    /**
+     * Checks again at once, so the open alerts always match the limits. {@code expectedVersion} is the version the
+     * user was looking at, so no one's change is lost unseen.
+     */
+    @Transactional
+    public LimitsResponse updateLimits(UUID organizationId, UUID userId, long expectedVersion, AlertLimits request) {
+        var limits = request.check();
+        var current = settings.lock(organizationId);
+        if (current.version() != expectedVersion) {
+            throw ApiException.changedBySomeoneElse();
+        }
+        var changes = Change.between(current.limits().values(), limits.values());
+        if (!changes.isEmpty()) {
+            settings.update(organizationId, limits);
+            audit.record(organizationId, userId, "ALERT_LIMITS_UPDATED", "ALERT_SETTINGS", organizationId, changes);
+            check(organizationId);
+        }
+        return response(settings.get(organizationId));
+    }
+
+    private int countOpen(UUID organizationId) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM anomaly_alerts
+                        WHERE organization_id = :organizationId AND status = 'OPEN'""")
+                .param("organizationId", organizationId).query(Integer.class).single();
+    }
+
+    private static LimitsResponse response(AlertSettings.Current current) {
+        var text = current.limits().values();
+        return new LimitsResponse(new AlertLimits(text.get("largeMultiple").toString(),
+                text.get("largeMinHistory").toString(), text.get("increasePercentage").toString(),
+                text.get("increaseMinAmount").toString(), text.get("delayMinLate").toString(),
+                text.get("delayInvoices").toString(), text.get("delayDays").toString(),
+                text.get("duplicateDays").toString()), current.version());
     }
 
     private List<Finding> findings(UUID organizationId, Thresholds limits, LocalDate today) {

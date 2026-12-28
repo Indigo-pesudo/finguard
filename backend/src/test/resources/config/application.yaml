@@ -1,0 +1,5 @@
+# Read in addition to the application's own settings.
+finguard:
+  alerts:
+    # Otherwise it could run in the middle of a test.
+    daily-check: false

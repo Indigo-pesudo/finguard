@@ -19,7 +19,7 @@ const valueLabels: Record<string, Record<string, string>> = {
   method: methodLabels,
 }
 const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate', 'paidOn', 'expenseDate']
-const moneyFields = ['roundOffAmount', 'total', 'amount', 'expenseAmount']
+const moneyFields = ['roundOffAmount', 'total', 'amount', 'expenseAmount', 'increaseMinAmount']
 
 export function ActivityPage() {
   const business = useCurrentBusiness()

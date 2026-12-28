@@ -10,8 +10,11 @@ import org.jspecify.annotations.Nullable;
 record AlertResponse(UUID id, AlertRule rule, AlertStatus status, String message, LocalDate happenedOn,
         AlertRecordType recordType, UUID recordId, @Nullable UUID otherRecordId, Instant raisedAt) {
 
-    /** {@code lastCheckedAt} is null until the first check. */
-    record AlertPage(List<AlertResponse> alerts, boolean hasMore, @Nullable Instant lastCheckedAt) {
+    /** {@code openCount} counts all open alerts, whatever the filter. {@code lastCheckedAt} is null until the first check. */
+    record AlertPage(List<AlertResponse> alerts, boolean hasMore, int openCount, @Nullable Instant lastCheckedAt) {
+    }
+
+    record LimitsResponse(AlertLimits limits, long version) {
     }
 
     record CheckResult(Instant checkedAt, int raised, int resolved) {
