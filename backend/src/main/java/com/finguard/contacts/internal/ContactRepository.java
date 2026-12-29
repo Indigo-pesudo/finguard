@@ -25,6 +25,8 @@ interface ContactRepository extends Repository<Contact, UUID> {
 
     List<Contact> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
 
+    List<Contact> findByOrganizationId(UUID organizationId);
+
     /** Makes changes to one contact wait for each other until the transaction ends. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Contact c WHERE c.organizationId = :organizationId AND c.id = :id")

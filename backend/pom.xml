@@ -23,6 +23,7 @@
         <!-- Not managed by Spring Boot. The 2.2 line is made for Spring Boot 4.2. -->
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <springdoc.version>3.3.1</springdoc.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
     </properties>
 
     <dependencies>
@@ -68,6 +69,13 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Reads imported CSV files: quotes and line breaks are easy to get wrong -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
 
         <!-- Tests: JUnit, Mockito, HTTP testing and a real temporary PostgreSQL -->

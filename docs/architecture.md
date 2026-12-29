@@ -35,7 +35,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 
 *Contacts and invoices*
 - View contacts and invoices: O, A, V
-- Create or edit contacts: O, A
+- Create, edit or import contacts: O, A
 - Create, edit or delete draft invoices: O, A
 - Issue invoices: O, A
 - Void invoices, with a reason: O
@@ -46,7 +46,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 - View payments and expenses: O, A, V
 - Record payments: O, A
 - Reverse payments, with a reason: O
-- Record expenses, edit unpaid expenses, mark expenses paid, manage expense categories: O, A
+- Record or import expenses, edit unpaid expenses, mark expenses paid, manage expense categories: O, A
 - Reopen a paid expense, with a mandatory reason and audit event: O
 - Void an expense, with a mandatory reason and audit event: O
 
@@ -78,6 +78,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
 - `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), cash balances, and the cash forecast ([decision record 14](adr/0014-cash-forecast.md))
 - `audit`: append-only change history
+- `imports`: reads CSV files and saves each import once. `contacts` and `expenses` decide what a row means ([decision record 18](adr/0018-csv-import.md))
 - `shared`: money rounding, errors, clock; kept very small
 
 Payments live inside `invoicing` because a payment and an invoice balance must change together.
@@ -120,7 +121,7 @@ backend/
         web/                    controllers, request/response objects
         domain/                 invoice rules, tax calculator
         persistence/            repositories
-    expenses/  reporting/  insights/  audit/  shared/
+    expenses/  imports/  reporting/  insights/  audit/  shared/
   src/main/resources/db/migration/
   src/test/java/com/finguard/
 ```
@@ -197,6 +198,9 @@ The interface may preview totals, but the backend's calculation is always final.
 - `recurring_expenses`: vendor, category, expected amount, frequency, first due date, last day, version ([decision record 13](adr/0013-recurring-expenses-and-cash-balances.md))
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
 - `audit_events`: who, when, action, record, before/after summary
+
+**Imports**
+- `imports`: kind, idempotency key and request hash, rows added and left out, who and when. The file is not kept ([decision record 18](adr/0018-csv-import.md))
 
 **Alerts**
 - `alert_settings`: one row per business with its thresholds, their version and the last check
@@ -478,6 +482,7 @@ Base path: `/api/v1`
 - `GET, POST /organizations/{orgId}/contacts?search=&type=CUSTOMER&archived=false&page=0`
 - `GET, PUT /organizations/{orgId}/contacts/{id}` (`PUT` sends the version it is based on)
 - `POST /organizations/{orgId}/contacts/{id}/archive`, `/restore`
+- `GET /organizations/{orgId}/contacts/import/template`; `POST /organizations/{orgId}/contacts/import/check` and `/contacts/import` (send a file; the last one requires `Idempotency-Key`). The same three exist under `/expenses`
 - `GET /states` (names and GST codes for forms)
 - `GET, POST /organizations/{orgId}/tax-rates`; `POST /organizations/{orgId}/tax-rates/{id}/retire` (changes are Owner only)
 - `GET /organizations/{orgId}/invoices?status=OVERDUE&customerId=&page=0`
@@ -494,6 +499,7 @@ Base path: `/api/v1`
 - `POST /organizations/{orgId}/expenses/{id}/mark-paid`
 - `POST /organizations/{orgId}/expenses/{id}/reopen` (Owner, requires reason)
 - `POST /organizations/{orgId}/expenses/{id}/void` (Owner, requires reason)
+- `GET /organizations/{orgId}/budgets?month=2026-12-01`; `PUT /organizations/{orgId}/budgets/{categoryId}` (Owner)
 - `GET /organizations/{orgId}/reports/summary`, `/spending` and `/corrections`, each with `?from=2026-12-01&to=2026-12-31` (`/corrections` also with `&page=0`)
 - `GET /organizations/{orgId}/reports/receivables-aging` (always as of today)
 - `GET /organizations/{orgId}/alerts?status=OPEN&page=0`; `POST /organizations/{orgId}/alerts/check`
@@ -710,6 +716,7 @@ Each phase includes backend, screens, tests and any decision records.
 - **10. Credit notes:** the first major financial extension, with settlement adjustments. *Done when* credits match examples worked out by hand to the paisa, and credits and payments together can never exceed an invoice.
 - **11. TDS deducted by customers:** recorded with a payment or alone. *Done when* examples worked out by hand match to the paisa, cash, TDS and credits together never exceed an invoice, and cash totals leave TDS out.
 - **12. Budgets:** a monthly limit per expense category, with alerts. *Done when* limits, spending and percentages match examples worked out by hand, and an alert appears once.
+- **13. CSV import:** contacts and expenses from a template, checked before saving. *Done when* wrong rows, duplicates, unusual files and sending twice are tested, and a failed import saves nothing.
 
 Phases run in order, except that expenses can be built any time after Phase 3. Forecasting depends on Phases 5 and 6.
 

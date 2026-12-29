@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.finguard.Browser;
 import com.finguard.TestDatabase;
 import com.finguard.TestcontainersConfiguration;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,9 @@ class TenantAccessTest {
             new Endpoint("PUT", BASE + "/contacts/{contactId}", "OWNER ACCOUNTANT", 200, customer("Changed")),
             new Endpoint("POST", BASE + "/contacts/{contactId}/archive", "OWNER ACCOUNTANT", 200, ""),
             new Endpoint("POST", BASE + "/contacts/{contactId}/restore", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("GET", BASE + "/contacts/import/template", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/contacts/import/check", "OWNER ACCOUNTANT", 200, "Name,Type,State\nImported {alertId},Vendor,27"),
+            new Endpoint("POST", BASE + "/contacts/import", "OWNER ACCOUNTANT", 200, "Name,Type,State\nImported {alertId},Vendor,27"),
             new Endpoint("GET", BASE + "/tax-rates", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/tax-rates", "OWNER", 201, taxRate("GST 5%", "5")),
             new Endpoint("POST", BASE + "/tax-rates/{taxRateId}/retire", "OWNER", 200, ""),
@@ -143,6 +147,9 @@ class TenantAccessTest {
             new Endpoint("POST", BASE + "/expenses/{wrongId}/void", "OWNER", 200, correction(0, "Mistake")),
             new Endpoint("PUT", BASE + "/expenses/{billId}/recurring", "OWNER ACCOUNTANT", 200,
                     link("{recurringExpenseId}", null)),
+            new Endpoint("GET", BASE + "/expenses/import/template", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/expenses/import/check", "OWNER ACCOUNTANT", 200, "Expense date,Category,Description,Amount\n2026-12-01,Rent,Imported {alertId},1"),
+            new Endpoint("POST", BASE + "/expenses/import", "OWNER ACCOUNTANT", 200, "Expense date,Category,Description,Amount\n2026-12-01,Rent,Imported {alertId},1"),
             new Endpoint("GET", BASE + "/recurring-expenses", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/recurring-expenses", "OWNER ACCOUNTANT", 201,
                     recurring("{categoryId}", "New", "1", "MONTHLY", "2026-12-05")),
@@ -429,6 +436,11 @@ class TenantAccessTest {
     }
 
     private int call(Browser browser, Endpoint endpoint, UUID organizationId, Records records) {
+        if (endpoint.method().equals("POST") && endpoint.path().contains("/import")) {
+            return browser.upload(url(endpoint, organizationId, records),
+                    records.fillIn(endpoint.body()).getBytes(StandardCharsets.UTF_8), UUID.randomUUID().toString(),
+                    "rows", "1").status();
+        }
         return browser.send(endpoint.method(), url(endpoint, organizationId, records), records.fillIn(endpoint.body()))
                 .status();
     }
