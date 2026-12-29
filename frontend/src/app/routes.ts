@@ -18,6 +18,7 @@ import { NewExpensePage } from '@/features/expenses/NewExpensePage'
 import { NewRecurringPage } from '@/features/expenses/NewRecurringPage'
 import { RecurringListPage } from '@/features/expenses/RecurringListPage'
 import { RecurringPage } from '@/features/expenses/RecurringPage'
+import { ContactImportPage, ExpenseImportPage } from '@/features/imports/ImportPage'
 import { AlertLimitsPage } from '@/features/insights/AlertLimitsPage'
 import { AlertsPage } from '@/features/insights/AlertsPage'
 import { CashBalancePage } from '@/features/insights/CashBalancePage'
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
               { path: 'details', Component: DetailsPage },
               { path: 'contacts', Component: ContactsPage },
               { path: 'contacts/new', Component: NewContactPage },
+              { path: 'contacts/import', Component: ContactImportPage },
               { path: 'contacts/:contactId', Component: ContactPage },
               { path: 'invoices', Component: InvoicesPage },
               { path: 'invoices/new', Component: NewInvoicePage },
@@ -71,6 +73,7 @@ export const routes: RouteObject[] = [
               { path: 'expenses/new', Component: NewExpensePage },
               { path: 'expenses/budgets', Component: BudgetsPage },
               { path: 'expenses/categories', Component: CategoriesPage },
+              { path: 'expenses/import', Component: ExpenseImportPage },
               { path: 'expenses/recurring', Component: RecurringListPage },
               { path: 'expenses/recurring/new', Component: NewRecurringPage },
               { path: 'expenses/recurring/:recurringId', Component: RecurringPage },

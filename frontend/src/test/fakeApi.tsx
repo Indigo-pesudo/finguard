@@ -25,15 +25,17 @@ export function installFakeApi() {
       const path = url.replace('/api/v1', '')
       const csrf = new Headers(init.headers).get('X-XSRF-TOKEN')
       const key = new Headers(init.headers).get('Idempotency-Key') ?? undefined
-      requests.push({ method, path, csrf, key, body: init.body ? JSON.parse(init.body as string) : undefined })
+      const body =
+        init.body instanceof FormData ? Object.fromEntries(init.body) : init.body ? JSON.parse(init.body as string) : undefined
+      requests.push({ method, path, csrf, key, body })
       const found = answers[`${method} ${path}`]
       if (!found) throw new TypeError('Failed to fetch')
-      const { status, body } = typeof found === 'function' ? found() : found
+      const answer = typeof found === 'function' ? found() : found
       // Like the real backend, remember who logged in. Otherwise a later refresh logs them out again.
-      if (['/auth/login', '/auth/register'].includes(path) && status < 300) {
-        answers['GET /auth/me'] = { status: 200, body }
+      if (['/auth/login', '/auth/register'].includes(path) && answer.status < 300) {
+        answers['GET /auth/me'] = { status: 200, body: answer.body }
       }
-      return new Response(body === undefined ? null : JSON.stringify(body), { status })
+      return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status })
     })
   })
   afterEach(() => vi.unstubAllGlobals())

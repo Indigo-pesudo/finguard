@@ -53,6 +53,8 @@ export const actionLabels: Record<string, string> = {
   RECURRING_EXPENSE_CREATED: 'Added a recurring expense',
   RECURRING_EXPENSE_UPDATED: 'Changed a recurring expense',
   CASH_BALANCE_ENTERED: 'Entered a cash balance',
+  CONTACTS_IMPORTED: 'Imported contacts',
+  EXPENSES_IMPORTED: 'Imported expenses',
   ALERT_DISMISSED: 'Dismissed an alert',
   ALERT_LIMITS_UPDATED: 'Changed the alert limits',
 }
@@ -108,6 +110,8 @@ export const fieldLabels: Record<string, string> = {
   endsOn: 'Last day',
   cashBalance: 'Cash balance',
   balanceOn: 'At the end of',
+  rowsAdded: 'Added',
+  rowsLeftOut: 'Possible duplicates left out',
   alert: 'Alert',
   largeMultiple: 'Large expense, times the usual amount',
   largeMinHistory: 'Large expense, earlier expenses needed',

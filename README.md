@@ -3,7 +3,7 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses, explainable alerts and a cash forecast.
 
-> **Status: MVP complete.** Alerts, a cash forecast, credit notes, TDS and budgets were added after it. FinGuard is not hosted anywhere: you run it on
+> **Status: MVP complete.** Alerts, a cash forecast, credit notes, TDS, budgets and CSV import were added after it. FinGuard is not hosted anywhere: you run it on
 > your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
@@ -17,6 +17,7 @@ be used with real financial data.
 - **TDS** that a customer deducted before paying, kept apart from the money received
 - **Expenses** by category, with their due dates, and a list of those that come back, such as rent
 - **Budgets:** a monthly limit for each expense category, compared with what was spent
+- **Import** of contacts and expenses from a spreadsheet (CSV), checked row by row before anything is saved
 - **A dashboard** of what came in, what went out and what is still owed
 - **Alerts** about unusual expenses, budgets, late customers and possible duplicates, each with its reason
 - **A 13-week cash forecast** from your invoices, bills, recurring expenses and usual spending
@@ -53,6 +54,7 @@ Only your own computer can reach it.
 11. **Credit note:** on an invoice that is still owed, choose **Issue a credit note**, check the amounts and issue it.
 12. **TDS:** record a payment and enter what the customer deducted. **Payments** > **TDS by year** has the totals.
 13. **Budget:** under **Expenses** > **Budgets**, set a limit for a category you have spent on.
+14. **Import:** under **Contacts** > **Import contacts**, download the template, fill in a few rows and choose the file.
 
 To see the roles, create a second account in a private window and add its email under **Members**.
 
@@ -71,6 +73,7 @@ The demo has its own database, separate from the one for development.
 - **No refunds.** A fully paid invoice cannot be credited, because FinGuard cannot record money you owe a customer.
 - **No debit notes, input tax credit, vendor refunds, part payments of expenses or bill uploads.**
 - **The cash forecast is a planning aid, not financial advice.** It misses new sales, seasons, loans and tax payments.
+- **Import only reads CSV files** with contacts or expenses, up to 1,000 rows and 1 MB, and an import cannot be undone in one step.
 - **No profit figure, charts or exports.** The dashboard shows cash movement, not profit.
 - **Not ready for the internet.** The demo has no HTTPS. Hosting it needs its own review.
 
