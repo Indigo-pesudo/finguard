@@ -74,7 +74,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `invoicing`: invoices, tax calculation, numbering, payments
 - `expenses`: expenses and categories
 - `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
-- `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), cash balances, and forecasts later
+- `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), cash balances, and the cash forecast ([decision record 14](adr/0014-cash-forecast.md))
 - `audit`: append-only change history
 - `shared`: money rounding, errors, clock; kept very small
 
@@ -537,6 +537,8 @@ Each alert stores its rule, evidence and comparison value. A unique fingerprint 
 **Example:** "₹42,000 is 3.5× your usual ₹12,000 Travel expense, based on 14 expenses."
 
 ### Stage 2: 13-week cash forecast
+
+[Decision record 14](adr/0014-cash-forecast.md) gives the exact rules.
 
 **Starting cash:** the user enters a closing balance and date. FinGuard adds active customer payments and subtracts active expense payments dated after it. Without a balance, it shows only net movement, not a cash position.
 

@@ -1171,6 +1171,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ForecastResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/invoices": {
         parameters: {
             query?: never;
@@ -2339,6 +2376,21 @@ export interface components {
             recordId: string;
             recordType: string;
         };
+        ExpectedInvoiceResponse: {
+            amount: string;
+            /** @enum {string} */
+            basis: "CUSTOMER" | "ALL_CUSTOMERS" | "DUE_DATE";
+            customerName: string;
+            /** Format: int32 */
+            delayDays: number;
+            /** Format: date */
+            dueDate: string;
+            /** Format: date */
+            expectedOn: string;
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
+        };
         ExpenseDetails: {
             amount: string;
             /** Format: uuid */
@@ -2413,6 +2465,38 @@ export interface components {
             reason: string;
             /** Format: date-time */
             voidedAt: string;
+        };
+        ForecastResponse: {
+            /** Format: date */
+            asOf: string;
+            cash: components["schemas"]["StartingCash"] | null;
+            expectedInvoices: components["schemas"]["ExpectedInvoiceResponse"][];
+            /** Format: int32 */
+            laterDays: number;
+            lowest: components["schemas"]["LowestPosition"] | null;
+            lowestIfLater: components["schemas"]["LowestPosition"] | null;
+            missedExpenses: components["schemas"]["MissedExpense"][];
+            overdueInvoices: components["schemas"]["OverdueInvoiceResponse"][];
+            overdueTotal: string;
+            /** Format: int32 */
+            usualMonths: number;
+            usualSpending: components["schemas"]["UsualCategory"][];
+            weeks: components["schemas"]["ForecastWeek"][];
+        };
+        ForecastWeek: {
+            estimated: string;
+            /** Format: date */
+            from: string;
+            incoming: string;
+            incomingIfLater: string;
+            knownBills: string;
+            net: string;
+            netIfLater: string;
+            position: string | null;
+            positionIfLater: string | null;
+            recurring: string;
+            /** Format: date */
+            to: string;
         };
         InvoiceDetails: {
             /** Format: uuid */
@@ -2537,6 +2621,12 @@ export interface components {
             email: string;
             password: string;
         };
+        LowestPosition: {
+            amount: string;
+            belowZero: boolean;
+            /** Format: date */
+            weekTo: string;
+        };
         MarkPaidRequest: {
             payment: components["schemas"]["ExpensePaymentDetails"];
             /** Format: int64 */
@@ -2549,6 +2639,14 @@ export interface components {
             role: "OWNER" | "ACCOUNTANT" | "VIEWER";
             /** Format: uuid */
             userId: string;
+        };
+        MissedExpense: {
+            amount: string;
+            description: string;
+            /** Format: date */
+            dueOn: string;
+            /** Format: uuid */
+            recurringExpenseId: string;
         };
         OrganizationResponse: {
             address: string;
@@ -2572,6 +2670,15 @@ export interface components {
             legalName: string;
             /** @enum {string} */
             role: "OWNER" | "ACCOUNTANT" | "VIEWER";
+        };
+        OverdueInvoiceResponse: {
+            amount: string;
+            customerName: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
         };
         Page: {
             events: components["schemas"]["Event"][];
@@ -2683,6 +2790,14 @@ export interface components {
             categories: components["schemas"]["CategorySpending"][];
             total: string;
         };
+        StartingCash: {
+            balance: string;
+            /** Format: date */
+            balanceOn: string;
+            now: string;
+            paid: string;
+            received: string;
+        };
         State: {
             code: string;
             name: string;
@@ -2731,6 +2846,10 @@ export interface components {
             email: string;
             /** Format: uuid */
             id: string;
+        };
+        UsualCategory: {
+            categoryName: string;
+            perMonth: string;
         };
         VoidDetails: {
             reason: string;

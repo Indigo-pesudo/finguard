@@ -1,6 +1,7 @@
 package com.finguard.invoicing.internal;
 
 import com.finguard.invoicing.InvoiceHistory;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,32 @@ class InvoiceHistoryService implements InvoiceHistory {
                         row.getString("invoice_number"), row.getString("name"),
                         row.getObject("due_date", LocalDate.class), row.getBigDecimal("outstanding")))
                 .list();
+    }
+
+    @Override
+    public List<OpenInvoice> open(UUID organizationId) {
+        return jdbc.sql("""
+                SELECT i.id, i.invoice_number, c.id AS customer_id, c.name, b.due_date, b.outstanding
+                FROM invoice_balances b
+                JOIN invoices i ON i.organization_id = b.organization_id AND i.id = b.invoice_id
+                JOIN contacts c ON c.organization_id = i.organization_id AND c.id = i.customer_id
+                WHERE b.organization_id = :organizationId AND b.outstanding > 0
+                ORDER BY b.due_date, i.id""")
+                .param("organizationId", organizationId)
+                .query((row, n) -> new OpenInvoice(row.getObject("id", UUID.class), row.getString("invoice_number"),
+                        row.getObject("customer_id", UUID.class), row.getString("name"),
+                        row.getObject("due_date", LocalDate.class), row.getBigDecimal("outstanding")))
+                .list();
+    }
+
+    @Override
+    public BigDecimal receivedAfter(UUID organizationId, LocalDate date) {
+        return jdbc.sql("""
+                SELECT COALESCE(sum(p.amount), 0.00) FROM payments p
+                WHERE p.organization_id = :organizationId AND p.paid_on > :date
+                  AND NOT EXISTS (SELECT 1 FROM payment_reversals r
+                      WHERE r.organization_id = :organizationId AND r.payment_id = p.id)""")
+                .param("organizationId", organizationId).param("date", date).query(BigDecimal.class).single();
     }
 
     @Override

@@ -1,6 +1,16 @@
 import { addBusiness, expect, openLink, openTab, register, test } from './helpers'
 
-test('plan a recurring expense, confirm its paid bill, and enter a cash balance', async ({ page }) => {
+/** Monthly due dates after today within 91 days. The day of the month matters: 28 February is early for the 31st. */
+function plannedBills(today: string) {
+  const [year = 0, month = 0, day = 0] = today.split('-').map(Number)
+  const last = Date.UTC(year, month - 1, day + 90)
+  return [1, 2, 3].filter((ahead) => {
+    const lastOfMonth = new Date(Date.UTC(year, month + ahead, 0)).getUTCDate()
+    return Date.UTC(year, month - 1 + ahead, Math.min(day, lastOfMonth)) <= last
+  }).length
+}
+
+test('plan a recurring expense, confirm its paid bill, and see the cash forecast', async ({ page }) => {
   await register(page, 'Asha Rao')
   await addBusiness(page)
 
@@ -33,10 +43,18 @@ test('plan a recurring expense, confirm its paid bill, and enter a cash balance'
   await page.getByRole('link', { name: 'Rent paid' }).click()
   await expect(page.getByRole('link', { name: 'Shop rent' })).toBeVisible()
 
-  await openTab(page, 'Cash balance')
+  await openTab(page, 'Forecast')
+  await expect(page.getByText('No cash balance was entered')).toBeVisible()
+  await openLink(page, 'Cash balance')
   await page.getByLabel('Balance in ₹').fill('150000.50')
   await page.getByRole('button', { name: 'Save balance' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'counts now' })).toContainText('₹1,50,000.50')
+
+  // The rent paid today is already in a balance at the end of today. Only the next ones are planned.
+  await openTab(page, 'Forecast')
+  await expect(page.getByText('Cash now').locator('..')).toContainText('₹1,50,000.50')
+  await expect(page.getByRole('cell', { name: '₹25,000.00' })).toHaveCount(plannedBills(today))
+  await expect(page.getByText('Other spending is not estimated yet')).toBeVisible()
 
   await openTab(page, 'Activity')
   await expect(page.getByText('Changed what an expense belongs to')).toBeVisible()

@@ -4,6 +4,7 @@ import com.finguard.audit.AuditLog;
 import com.finguard.audit.AuditLog.Change;
 import com.finguard.contacts.ContactDirectory;
 import com.finguard.contacts.ContactDirectory.ContactSummary;
+import com.finguard.expenses.ExpensePlans;
 import com.finguard.expenses.internal.ExpenseRepository.RecordedPeriod;
 import com.finguard.expenses.internal.RecurringExpenseResponse.RecurringBills;
 import com.finguard.shared.ApiException;
@@ -11,6 +12,7 @@ import com.finguard.shared.BusinessDates;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Schedules of costs that come back. ExpenseService links the bills to them. */
 @Service
-class RecurringExpenseService {
+class RecurringExpenseService implements ExpensePlans {
 
     private static final String RECORD_TYPE = "RECURRING_EXPENSE";
     private static final int MONTHS_OF_BILLS = 12;
@@ -54,6 +56,16 @@ class RecurringExpenseService {
     @Transactional(readOnly = true)
     public RecurringExpenseResponse get(UUID organizationId, UUID id) {
         return response(organizationId, find(organizationId, id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlannedExpense> withoutBill(UUID organizationId, LocalDate until) {
+        var recorded = recordedMonths(organizationId, LocalDate.EPOCH);
+        return recurring.findAll(organizationId).stream()
+                .flatMap(r -> r.dueDates(until, recorded.getOrDefault(r.getId(), Set.of()))
+                        .map(due -> new PlannedExpense(r.getId(), r.getDescription(), r.getAmount(), due)))
+                .sorted(Comparator.comparing(PlannedExpense::dueOn)).toList();
     }
 
     @Transactional
@@ -130,9 +142,7 @@ class RecurringExpenseService {
 
     private List<RecurringExpenseResponse> responses(UUID organizationId, List<RecurringExpense> found) {
         var today = today();
-        var recorded = expenses.findRecordedPeriods(organizationId, today.withDayOfMonth(1)).stream()
-                .collect(Collectors.groupingBy(RecordedPeriod::recurringExpenseId,
-                        Collectors.mapping(p -> YearMonth.from(p.period()), Collectors.toSet())));
+        var recorded = recordedMonths(organizationId, today.withDayOfMonth(1));
         var vendorIds = found.stream().map(RecurringExpense::getVendorId).filter(Objects::nonNull).distinct().toList();
         var names = contacts.find(organizationId, vendorIds).stream()
                 .collect(Collectors.toMap(ContactSummary::id, ContactSummary::name));
@@ -141,6 +151,13 @@ class RecurringExpenseService {
                 r.getVendorId() == null ? null : names.get(r.getVendorId()), r.getDescription(),
                 r.getAmount().toString(), r.getFrequency(), r.getFirstDueOn(), r.getEndsOn(),
                 r.nextDueOn(today, recorded.getOrDefault(r.getId(), Set.of())), r.getVersion())).toList();
+    }
+
+    /** The months from {@code from} that already have a bill, by recurring expense. */
+    private Map<UUID, Set<YearMonth>> recordedMonths(UUID organizationId, LocalDate from) {
+        return expenses.findRecordedPeriods(organizationId, from).stream()
+                .collect(Collectors.groupingBy(RecordedPeriod::recurringExpenseId,
+                        Collectors.mapping(p -> YearMonth.from(p.period()), Collectors.toSet())));
     }
 
     /** As recorded in the audit log. */

@@ -18,6 +18,7 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -95,16 +96,15 @@ class RecurringExpense {
 
     /** The first due date from {@code today} whose month is not in {@code recorded}. Null when nothing more is due. */
     @Nullable LocalDate nextDueOn(LocalDate today, Set<YearMonth> recorded) {
+        return dueDates(BusinessDates.LAST_DAY, recorded).filter(due -> !due.isBefore(today)).findFirst().orElse(null);
+    }
+
+    /** All due dates up to {@code until} whose month is not in {@code recorded}, also those that have passed. */
+    Stream<LocalDate> dueDates(LocalDate until, Set<YearMonth> recorded) {
         // Always counted from the first date: 31 January, 28 February, 31 March.
-        for (var months = 0;; months += frequency.months()) {
-            var due = firstDueOn.plusMonths(months);
-            if (isAfterEnd(due) || due.isAfter(BusinessDates.LAST_DAY)) {
-                return null;
-            }
-            if (!due.isBefore(today) && !recorded.contains(YearMonth.from(due))) {
-                return due;
-            }
-        }
+        return Stream.iterate(0, months -> months + frequency.months()).map(firstDueOn::plusMonths)
+                .takeWhile(due -> !isAfterEnd(due) && !due.isAfter(until))
+                .filter(due -> !recorded.contains(YearMonth.from(due)));
     }
 
     private boolean isAfterEnd(LocalDate due) {
