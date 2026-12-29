@@ -5,7 +5,7 @@
 
 ## Context
 
-Section 11 of the architecture names five rules. This record covers what it left open, and how alerts are kept.
+Section 11 of the architecture names five rules. [Decision record 17](0017-budgets.md) adds two for budgets. This record covers what it left open, and how alerts are kept.
 
 ## Decision
 

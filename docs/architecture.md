@@ -16,7 +16,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 
 **After the MVP, already planned:** Stage 1 anomaly detection, then Stage 2 cash-flow forecasting. They come later because both need reliable invoice, payment and expense data.
 
-**Extensions, in order of priority:** credit notes and TDS first, then debit notes, invoice-level discounts, PDF invoices, email, CSV import, budgets and expense approvals.
+**Extensions, in order of priority:** credit notes and TDS first, then budgets, CSV import, debit notes, invoice-level discounts, PDF invoices, email and expense approvals.
 
 **TDS:** tax that a customer deducts is recorded as entered, separately from cash. FinGuard does not calculate it ([decision record 16](adr/0016-tds.md)).
 
@@ -53,7 +53,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 *Reports and insights*
 - View dashboard, reports, alerts and forecasts: O, A, V
 - Check for alerts now, dismiss alerts, enter cash balances, manage recurring expenses: O, A
-- Change alert thresholds: O
+- Change alert thresholds and budgets: O
 - View audit log: O
 
 A business must always keep at least one Owner. The backend enforces every rule; hiding a button in React is only for convenience.
@@ -192,6 +192,7 @@ The interface may preview totals, but the backend's calculation is always final.
 
 **Expenses and history**
 - `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
+- `budgets`: category, first month, monthly limit, or none from that month on ([decision record 17](adr/0017-budgets.md))
 - `expenses`: vendor, category, amount, expense date, due date, version, void details, and the recurring expense and month it is the bill of
 - `recurring_expenses`: vendor, category, expected amount, frequency, first due date, last day, version ([decision record 13](adr/0013-recurring-expenses-and-cash-balances.md))
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
@@ -545,6 +546,7 @@ Defaults below are starting points, adjustable per business.
 - **Overdue invoice:** due date has passed and a balance remains.
 - **Repeated delay:** at least 3 of a customer's last 5 paid invoices were over 7 days late.
 - **Possible duplicate expense:** same vendor and amount within 3 days.
+- **Budget:** a category reached 80% of its monthly limit, or went over it ([decision record 17](adr/0017-budgets.md)).
 
 Each alert stores its rule, evidence and comparison value. A unique fingerprint prevents repeats, and users can dismiss alerts. Checks run daily and on demand. [Decision record 12](adr/0012-anomaly-alerts.md) gives the exact limits.
 
@@ -707,6 +709,7 @@ Each phase includes backend, screens, tests and any decision records.
 - **9. Forecasting:** recurring schedules, cash balance, projection. *Done when* backtests run, double-counting tests pass and limited history is handled honestly.
 - **10. Credit notes:** the first major financial extension, with settlement adjustments. *Done when* credits match examples worked out by hand to the paisa, and credits and payments together can never exceed an invoice.
 - **11. TDS deducted by customers:** recorded with a payment or alone. *Done when* examples worked out by hand match to the paisa, cash, TDS and credits together never exceed an invoice, and cash totals leave TDS out.
+- **12. Budgets:** a monthly limit per expense category, with alerts. *Done when* limits, spending and percentages match examples worked out by hand, and an alert appears once.
 
 Phases run in order, except that expenses can be built any time after Phase 3. Forecasting depends on Phases 5 and 6.
 

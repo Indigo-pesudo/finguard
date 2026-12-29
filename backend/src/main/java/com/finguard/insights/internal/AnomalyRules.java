@@ -3,6 +3,8 @@ package com.finguard.insights.internal;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toList;
 
+import com.finguard.expenses.BudgetUse;
+import com.finguard.expenses.BudgetUse.Level;
 import com.finguard.expenses.ExpenseHistory.PastExpense;
 import com.finguard.invoicing.InvoiceHistory.OverdueInvoice;
 import com.finguard.invoicing.InvoiceHistory.PaidInvoice;
@@ -20,7 +22,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * The five rules from section 11 of docs/architecture.md, without a database or a clock.
+ * The rules from section 11 of docs/architecture.md, without a database or a clock.
  *
  * <p>Expenses must be oldest first and start {@link #HISTORY_MONTHS} months before the month of {@code from}. Only
  * those dated on or after {@code from} are checked. The older ones show what is usual.
@@ -161,6 +163,27 @@ final class AnomalyRules {
                             "otherId", earlier.id().toString(), "otherDescription", earlier.description(),
                             "otherDate", earlier.date().toString(), "amount", expense.amount().toPlainString(),
                             "vendor", Objects.requireNonNull(expense.vendorName()))));
+        }
+        return findings;
+    }
+
+    /** Only this month and the last one raise new alerts. A category over its limit is no longer near it. */
+    static List<Finding> budgets(List<BudgetUse> uses, LocalDate today) {
+        var firstRecent = YearMonth.from(today).minusMonths(1);
+        var findings = new ArrayList<Finding>();
+        for (var use : uses) {
+            if (use.level() != Level.NEAR && use.level() != Level.OVER) {
+                continue;
+            }
+            var rule = use.level() == Level.OVER ? AlertRule.BUDGET_OVER : AlertRule.BUDGET_NEAR;
+            var limit = Objects.requireNonNull(use.limit());
+            // With the limit, so an alert that was dismissed returns if the limit changes.
+            findings.add(new Finding(rule, fingerprint(rule, use.categoryId(), use.month(), limit),
+                    AlertRecordType.EXPENSE_CATEGORY, use.categoryId(), use.month().atDay(1),
+                    !use.month().isBefore(firstRecent),
+                    Map.of("category", use.categoryName(), "month", use.month().toString(),
+                            "amount", use.spent().toPlainString(), "limit", limit.toPlainString(),
+                            "percentage", Objects.requireNonNull(use.percentage()))));
         }
         return findings;
     }

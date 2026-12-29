@@ -3,6 +3,8 @@ package com.finguard.organization;
 import static com.finguard.contacts.ContactApi.contactsOf;
 import static com.finguard.contacts.ContactApi.createContact;
 import static com.finguard.contacts.ContactApi.customer;
+import static com.finguard.expenses.ExpenseApi.budget;
+import static com.finguard.expenses.ExpenseApi.budgetsOf;
 import static com.finguard.expenses.ExpenseApi.categoriesOf;
 import static com.finguard.expenses.ExpenseApi.correction;
 import static com.finguard.expenses.ExpenseApi.expense;
@@ -126,6 +128,9 @@ class TenantAccessTest {
             new Endpoint("POST", BASE + "/expense-categories", "OWNER ACCOUNTANT", 201, "{\"name\": \"{contactId}\"}"),
             new Endpoint("POST", BASE + "/expense-categories/{categoryId}/archive", "OWNER ACCOUNTANT", 200, ""),
             new Endpoint("POST", BASE + "/expense-categories/{categoryId}/restore", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("GET", BASE + "/budgets?month=2026-12-01", EVERYONE, 200, ""),
+            // Far away, because the limits of past months cannot change.
+            new Endpoint("PUT", BASE + "/budgets/{categoryId}", "OWNER", 200, budget("2099-01-01", "5")),
             new Endpoint("GET", BASE + "/expenses", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/expenses", "OWNER ACCOUNTANT", 201,
                     expense("{categoryId}", "New", "1", null)),
@@ -325,6 +330,8 @@ class TenantAccessTest {
                 .<List<Object>>json("$[*].voided")).containsOnlyNulls().hasSize(1);
         assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.overdueId() + "/tds-deductions")
                 .<List<Object>>json("$[*].reversal")).containsOnlyNulls().hasSize(1);
+        assertThat(ownerB.get(budgetsOf(businessB) + "?month=2099-01-01")
+                .<List<Object>>json("$.categories[*].limit")).containsOnlyNulls();
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
         assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))
@@ -356,6 +363,8 @@ class TenantAccessTest {
         assertThat(tdsOfA.body()).contains("Contact A").doesNotContain("Contact B");
         assertThat(ownerA.get(paymentsOf(businessA)).<List<String>>json("$.payments[*].customerName"))
                 .containsExactly("Contact A");
+        assertThat(ownerA.get(budgetsOf(businessA) + "?month=2026-12-01")
+                .<List<String>>json("$.categories[*].categoryName")).contains("Category A").doesNotContain("Category B");
         assertThat(ownerA.get(categoriesOf(businessA)).<List<String>>json("$[*].name")).contains("Category A")
                 .doesNotContain("Category B");
         for (var filter : List.of("", "?status=UNPAID", "?status=PAID")) {

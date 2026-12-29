@@ -141,7 +141,7 @@
             "type" : "string"
           },
           "rule" : {
-            "enum" : [ "LARGE_EXPENSE", "SPENDING_INCREASE", "OVERDUE_INVOICE", "REPEATED_DELAY", "POSSIBLE_DUPLICATE" ],
+            "enum" : [ "LARGE_EXPENSE", "SPENDING_INCREASE", "OVERDUE_INVOICE", "REPEATED_DELAY", "POSSIBLE_DUPLICATE", "BUDGET_NEAR", "BUDGET_OVER" ],
             "type" : "string"
           },
           "status" : {
@@ -193,6 +193,39 @@
           }
         },
         "required" : [ "credited", "deducted", "outstanding", "overdue", "received", "status" ],
+        "type" : "object"
+      },
+      "BudgetMonth" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryBudget"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "over" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "categories", "month", "over" ],
+        "type" : "object"
+      },
+      "BudgetRequest" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : [ "string", "null" ]
+          },
+          "month" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "month" ],
         "type" : "object"
       },
       "BusinessDetails" : {
@@ -277,6 +310,38 @@
           }
         },
         "required" : [ "amount", "balanceOn", "enteredAt", "id" ],
+        "type" : "object"
+      },
+      "CategoryBudget" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "left" : {
+            "type" : [ "string", "null" ]
+          },
+          "level" : {
+            "enum" : [ "NO_LIMIT", "WITHIN", "NEAR", "OVER" ],
+            "type" : "string"
+          },
+          "limit" : {
+            "type" : [ "string", "null" ]
+          },
+          "percentage" : {
+            "type" : [ "string", "null" ]
+          },
+          "spent" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "categoryId", "categoryName", "left", "level", "limit", "percentage", "spent" ],
         "type" : "object"
       },
       "CategoryRequest" : {
@@ -2649,6 +2714,84 @@
           }
         },
         "tags" : [ "organization-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/budgets" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetMonth"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/budgets/{categoryId}" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "categoryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BudgetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetMonth"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/cash-balances" : {
