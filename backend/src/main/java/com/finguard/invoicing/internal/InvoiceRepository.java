@@ -38,7 +38,8 @@ interface InvoiceRepository extends Repository<Invoice, UUID> {
                     WHEN 'OUTSTANDING' THEN b.outstanding > 0
                     WHEN 'UNPAID' THEN b.outstanding > 0 AND b.received = 0
                     WHEN 'PARTLY_PAID' THEN b.outstanding > 0 AND b.received > 0
-                    WHEN 'PAID' THEN b.outstanding = 0
+                    WHEN 'PAID' THEN b.outstanding = 0 AND (b.received > 0 OR b.credited = 0)
+                    WHEN 'CREDITED' THEN b.outstanding = 0 AND b.received = 0 AND b.credited > 0
                     WHEN 'OVERDUE' THEN b.outstanding > 0 AND b.due_date < :today
                     ELSE i.status = CAST(:filter AS text)
                   END

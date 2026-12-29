@@ -18,7 +18,7 @@ public enum Permission {
     VIEW_CONTACTS(OWNER, ACCOUNTANT, VIEWER),
     EDIT_CONTACTS(OWNER, ACCOUNTANT),
 
-    /** Includes the tax rates, which explain the tax on an invoice. */
+    /** Includes the tax rates, which explain the tax on an invoice. All invoice rows also cover credit notes. */
     VIEW_INVOICES(OWNER, ACCOUNTANT, VIEWER),
     EDIT_DRAFT_INVOICES(OWNER, ACCOUNTANT),
     ISSUE_INVOICES(OWNER, ACCOUNTANT),

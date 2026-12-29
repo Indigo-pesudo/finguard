@@ -168,6 +168,9 @@
       },
       "Balance" : {
         "properties" : {
+          "credited" : {
+            "type" : "string"
+          },
           "outstanding" : {
             "type" : "string"
           },
@@ -178,11 +181,11 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID" ],
+            "enum" : [ "UNPAID", "PARTLY_PAID", "PAID", "CREDITED" ],
             "type" : "string"
           }
         },
-        "required" : [ "outstanding", "overdue", "received", "status" ],
+        "required" : [ "credited", "outstanding", "overdue", "received", "status" ],
         "type" : "object"
       },
       "BusinessDetails" : {
@@ -486,6 +489,194 @@
           }
         },
         "required" : [ "reason", "version" ],
+        "type" : "object"
+      },
+      "CreditAmounts" : {
+        "properties" : {
+          "exemptTotal" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditedLine"
+            },
+            "type" : "array"
+          },
+          "roundOffAmount" : {
+            "type" : "string"
+          },
+          "taxTotals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxTotal"
+            },
+            "type" : "array"
+          },
+          "taxableTotal" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "exemptTotal", "lines", "roundOffAmount", "taxTotals", "taxableTotal", "total" ],
+        "type" : "object"
+      },
+      "CreditNoteDetails" : {
+        "properties" : {
+          "creditDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditedPart"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "total" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "creditDate", "lines", "reason", "total" ],
+        "type" : "object"
+      },
+      "CreditNoteResponse" : {
+        "properties" : {
+          "amounts" : {
+            "$ref" : "#/components/schemas/CreditAmounts"
+          },
+          "creditDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "creditNoteNumber" : {
+            "type" : "string"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/Party"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "seller" : {
+            "$ref" : "#/components/schemas/Party"
+          },
+          "sellerGstStatus" : {
+            "enum" : [ "UNREGISTERED", "REGULAR", "COMPOSITION" ],
+            "type" : "string"
+          },
+          "voided" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VoidDetails"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "amounts", "creditDate", "creditNoteNumber", "customer", "id", "invoiceDate", "invoiceId", "invoiceNumber", "issuedAt", "reason", "seller", "sellerGstStatus", "voided" ],
+        "type" : "object"
+      },
+      "CreditPreview" : {
+        "properties" : {
+          "amounts" : {
+            "$ref" : "#/components/schemas/CreditAmounts"
+          },
+          "outstandingAfter" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amounts", "outstandingAfter" ],
+        "type" : "object"
+      },
+      "CreditableInvoice" : {
+        "properties" : {
+          "everything" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CreditAmounts"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "outstanding" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "everything", "outstanding" ],
+        "type" : "object"
+      },
+      "CreditedLine" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "hsnSac" : {
+            "type" : [ "string", "null" ]
+          },
+          "lineNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "taxRateName" : {
+            "type" : [ "string", "null" ]
+          },
+          "taxTreatment" : {
+            "enum" : [ "TAXABLE", "NIL_RATED", "EXEMPT" ],
+            "type" : [ "string", "null" ]
+          },
+          "taxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineTax"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "description", "hsnSac", "lineNumber", "taxRateName", "taxTreatment", "taxes", "total" ],
+        "type" : "object"
+      },
+      "CreditedPart" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "lineNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "lineNumber" ],
         "type" : "object"
       },
       "CustomerAging" : {
@@ -2660,6 +2851,84 @@
         "tags" : [ "contact-controller" ]
       }
     },
+    "/api/v1/organizations/{organizationId}/credit-notes/{creditNoteId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "creditNoteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/credit-notes/{creditNoteId}/void" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "creditNoteId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReverseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
     "/api/v1/organizations/{organizationId}/expense-categories" : {
       "get" : {
         "parameters" : [ {
@@ -3187,7 +3456,7 @@
           "name" : "status",
           "required" : false,
           "schema" : {
-            "enum" : [ "DRAFT", "ISSUED", "OUTSTANDING", "UNPAID", "PARTLY_PAID", "PAID", "OVERDUE", "VOID" ],
+            "enum" : [ "DRAFT", "ISSUED", "OUTSTANDING", "UNPAID", "PARTLY_PAID", "PAID", "CREDITED", "OVERDUE", "VOID" ],
             "type" : [ "string", "null" ]
           }
         }, {
@@ -3374,6 +3643,171 @@
           }
         },
         "tags" : [ "invoice-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/credit-notes" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CreditNoteResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditNoteDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/credit-notes/preview" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditNoteDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/creditable" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditableInvoice"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/issue" : {

@@ -730,6 +730,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/credit-notes/{creditNoteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    creditNoteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditNoteResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/credit-notes/{creditNoteId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    creditNoteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReverseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditNoteResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/expense-categories": {
         parameters: {
             query?: never;
@@ -1218,7 +1298,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    status?: "DRAFT" | "ISSUED" | "OUTSTANDING" | "UNPAID" | "PARTLY_PAID" | "PAID" | "OVERDUE" | "VOID" | null;
+                    status?: "DRAFT" | "ISSUED" | "OUTSTANDING" | "UNPAID" | "PARTLY_PAID" | "PAID" | "CREDITED" | "OVERDUE" | "VOID" | null;
                     customerId?: string | null;
                     page?: number;
                 };
@@ -1357,6 +1437,152 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditNoteResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreditNoteDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditNoteResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/credit-notes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreditNoteDetails"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/creditable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CreditableInvoice"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2242,11 +2468,12 @@ export interface components {
             invoiceId: string;
         };
         Balance: {
+            credited: string;
             outstanding: string;
             overdue: boolean;
             received: string;
             /** @enum {string} */
-            status: "UNPAID" | "PARTLY_PAID" | "PAID";
+            status: "UNPAID" | "PARTLY_PAID" | "PAID" | "CREDITED";
         };
         BusinessDetails: {
             address: string;
@@ -2353,6 +2580,67 @@ export interface components {
             reason: string;
             /** Format: int64 */
             version: number;
+        };
+        CreditAmounts: {
+            exemptTotal: string;
+            lines: components["schemas"]["CreditedLine"][];
+            roundOffAmount: string;
+            taxTotals: components["schemas"]["TaxTotal"][];
+            taxableTotal: string;
+            total: string;
+        };
+        CreditNoteDetails: {
+            /** Format: date */
+            creditDate: string;
+            lines: components["schemas"]["CreditedPart"][];
+            reason: string;
+            total: string | null;
+        };
+        CreditNoteResponse: {
+            amounts: components["schemas"]["CreditAmounts"];
+            /** Format: date */
+            creditDate: string;
+            creditNoteNumber: string;
+            customer: components["schemas"]["Party"];
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            invoiceDate: string;
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt: string;
+            reason: string;
+            seller: components["schemas"]["Party"];
+            /** @enum {string} */
+            sellerGstStatus: "UNREGISTERED" | "REGULAR" | "COMPOSITION";
+            voided: components["schemas"]["VoidDetails"] | null;
+        };
+        CreditPreview: {
+            amounts: components["schemas"]["CreditAmounts"];
+            outstandingAfter: string;
+        };
+        CreditableInvoice: {
+            everything: components["schemas"]["CreditAmounts"] | null;
+            outstanding: string;
+        };
+        CreditedLine: {
+            amount: string;
+            description: string;
+            hsnSac: string | null;
+            /** Format: int32 */
+            lineNumber: number;
+            taxRateName: string | null;
+            /** @enum {string|null} */
+            taxTreatment: "TAXABLE" | "NIL_RATED" | "EXEMPT" | null;
+            taxes: components["schemas"]["LineTax"][];
+            total: string;
+        };
+        CreditedPart: {
+            amount: string;
+            /** Format: int32 */
+            lineNumber: number;
         };
         CustomerAging: {
             amounts: components["schemas"]["AgingAmounts"];

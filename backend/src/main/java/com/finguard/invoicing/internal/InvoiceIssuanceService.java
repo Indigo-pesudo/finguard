@@ -4,6 +4,7 @@ import com.finguard.audit.AuditLog;
 import com.finguard.audit.AuditLog.Change;
 import com.finguard.contacts.ContactDirectory.ContactSummary;
 import com.finguard.invoicing.internal.Invoice.Content;
+import com.finguard.invoicing.internal.InvoiceNumberingService.Series;
 import com.finguard.organization.BusinessProfiles;
 import com.finguard.organization.BusinessProfiles.BusinessProfile;
 import com.finguard.organization.GstStatus;
@@ -64,7 +65,7 @@ class InvoiceIssuanceService {
                 invoice.getLines().stream().map(InvoiceLine::getTaxTreatment).toList());
         checkCustomer(seller, content, type);
 
-        var number = numbering.next(organizationId, seller.invoicePrefix(), invoice.getInvoiceDate());
+        var number = numbering.next(Series.INVOICE, organizationId, seller.invoicePrefix(), invoice.getInvoiceDate());
         invoice.issue(number, type, seller, content.customer(), now);
         invoices.flush();
         audit.record(organizationId, userId, "INVOICE_ISSUED", DraftInvoiceService.RECORD_TYPE, invoiceId,
@@ -77,11 +78,15 @@ class InvoiceIssuanceService {
     @Transactional
     public InvoiceResponse voidInvoice(UUID organizationId, UUID userId, UUID invoiceId, VoidRequest request) {
         var invoice = invoices.lockIssued(organizationId, invoiceId, request.version());
-        // The lock on the invoice also keeps new payments waiting.
+        // The lock on the invoice also keeps new payments and credit notes waiting.
         var balance = balances.balance(organizationId, invoiceId);
         if (balance != null && new BigDecimal(balance.received()).signum() > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_PAYMENTS",
                     "This invoice has payments. Reverse them before voiding it.");
+        }
+        if (balance != null && new BigDecimal(balance.credited()).signum() > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_CREDIT_NOTES",
+                    "This invoice has credit notes. Void them before voiding it.");
         }
         invoice.voidIt(request.reason(), clock.instant());
         invoices.flush();

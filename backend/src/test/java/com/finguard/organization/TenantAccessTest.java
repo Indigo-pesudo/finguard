@@ -13,6 +13,7 @@ import static com.finguard.expenses.ExpenseApi.paidOn;
 import static com.finguard.expenses.ExpenseApi.recurring;
 import static com.finguard.expenses.ExpenseApi.recurringOf;
 import static com.finguard.invoicing.InvoiceApi.create;
+import static com.finguard.invoicing.InvoiceApi.credit;
 import static com.finguard.invoicing.InvoiceApi.invoice;
 import static com.finguard.invoicing.InvoiceApi.invoicesOf;
 import static com.finguard.invoicing.InvoiceApi.issue;
@@ -67,6 +68,7 @@ class TenantAccessTest {
 
         String name() {
             return method + " " + path.split("\\?")[0].replace("readyId", "invoiceId").replace("issuedId", "invoiceId")
+                    .replace("creditableId", "invoiceId")
                     .replace("unpaidId", "expenseId").replace("paidId", "expenseId").replace("wrongId", "expenseId")
                     .replace("billId", "expenseId");
         }
@@ -100,6 +102,14 @@ class TenantAccessTest {
             new Endpoint("DELETE", BASE + "/invoices/{invoiceId}?version=1", "OWNER ACCOUNTANT", 204, ""),
             new Endpoint("POST", BASE + "/invoices/{readyId}/issue", "OWNER ACCOUNTANT", 200, issueBody(0, "1.00")),
             new Endpoint("POST", BASE + "/invoices/{issuedId}/void", "OWNER", 200, voidBody(1, "Wrong customer")),
+            new Endpoint("GET", BASE + "/invoices/{creditableId}/credit-notes", EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/invoices/{creditableId}/creditable", "OWNER ACCOUNTANT", 200, ""),
+            new Endpoint("POST", BASE + "/invoices/{creditableId}/credit-notes/preview", "OWNER ACCOUNTANT", 200,
+                    credit(null, 1, "1")),
+            new Endpoint("POST", BASE + "/invoices/{creditableId}/credit-notes", "OWNER ACCOUNTANT", 201,
+                    credit("1.00", 1, "1")),
+            new Endpoint("GET", BASE + "/credit-notes/{creditNoteId}", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/credit-notes/{creditNoteId}/void", "OWNER", 200, "{\"reason\": \"Mistake\"}"),
             new Endpoint("GET", BASE + "/payments", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/payments", "OWNER ACCOUNTANT", 201,
                     payment("{contactId}", "1", "{payableId}", "1")),
@@ -150,7 +160,7 @@ class TenantAccessTest {
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
             String issuedId, String payableId, String paymentId, String categoryId, String expenseId,
             String unpaidId, String paidId, String wrongId, String alertId,
-            String billId, String recurringExpenseId) {
+            String billId, String recurringExpenseId, String creditableId, String creditNoteId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
@@ -160,7 +170,8 @@ class TenantAccessTest {
                     .replace("{categoryId}", categoryId).replace("{expenseId}", expenseId)
                     .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId)
                     .replace("{alertId}", alertId).replace("{billId}", billId)
-                    .replace("{recurringExpenseId}", recurringExpenseId);
+                    .replace("{recurringExpenseId}", recurringExpenseId)
+                    .replace("{creditableId}", creditableId).replace("{creditNoteId}", creditNoteId);
         }
     }
 
@@ -172,6 +183,9 @@ class TenantAccessTest {
         var payableId = create(owner, invoicesOf(organizationId),
                 invoice(contactId, line("Item " + name, "2", "1", null)));
         assertThat(issue(owner, organizationId, payableId, "2.00").status()).isEqualTo(200);
+        var creditableId = create(owner, invoicesOf(organizationId),
+                invoice(contactId, line("Item " + name, "3", "1", null)));
+        assertThat(issue(owner, organizationId, creditableId, "3.00").status()).isEqualTo(200);
         // Overdue, so checking raises an alert.
         var overdueId = create(owner, invoicesOf(organizationId),
                 draft.replace("2026-12-27", "2026-03-31").replace("2027-01-26", "2026-04-30"));
@@ -193,7 +207,9 @@ class TenantAccessTest {
                 create(owner, expensesOf(organizationId),
                         expense(categoryId, "Expense " + name, "1", paidOn("2026-12-02"))),
                 create(owner, recurringOf(organizationId),
-                        recurring(categoryId, "Recurring " + name, "1", "MONTHLY", "2026-12-05")));
+                        recurring(categoryId, "Recurring " + name, "1", "MONTHLY", "2026-12-05")),
+                creditableId, create(owner, invoicesOf(organizationId) + "/" + creditableId + "/credit-notes",
+                        credit("1.00", 1, "1")));
     }
 
     private static String alertsOf(UUID organizationId) {
@@ -294,7 +310,9 @@ class TenantAccessTest {
         assertThat(ownerB.get(taxRatesOf(businessB)).<List<Boolean>>json("$[*].retired")).containsExactly(false);
         assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.invoiceId()).<Integer>json("$.version")).isZero();
         assertThat(ownerB.get(invoicesOf(businessB)).<List<String>>json("$.invoices[*].status"))
-                .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED", "ISSUED");
+                .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED", "ISSUED", "ISSUED");
+        assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.creditableId() + "/credit-notes")
+                .<List<Object>>json("$[*].voided")).containsOnlyNulls().hasSize(1);
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
         assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))

@@ -132,6 +132,14 @@ class InvoiceLine {
         return taxes.stream().sorted(Comparator.comparing(InvoiceLineTax::taxType)).toList();
     }
 
+    UUID getId() {
+        return id;
+    }
+
+    int getPosition() {
+        return position;
+    }
+
     String getDescription() {
         return description;
     }
