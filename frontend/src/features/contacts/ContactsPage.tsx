@@ -35,9 +35,14 @@ export function ContactsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Contacts</h1>
         {business.role !== 'VIEWER' && (
-          <Link to="new" className="text-sm font-medium underline">
-            Add a contact
-          </Link>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
+            <Link to="import" className="underline">
+              Import contacts
+            </Link>
+            <Link to="new" className="underline">
+              Add a contact
+            </Link>
+          </div>
         )}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">

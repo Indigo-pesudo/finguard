@@ -17,6 +17,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Turns every error into Problem Details with a stable code, without internal details. */
@@ -70,6 +71,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 ApiException.VALIDATION_DETAIL);
         problem.setProperty("errors", errors);
         return handleExceptionInternal(e, problem, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(e, ApiException.problem(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE",
+                "The file is larger than 1 MB. Split it into smaller files."), headers, status, request);
     }
 
     @Override

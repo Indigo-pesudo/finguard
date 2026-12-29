@@ -1186,6 +1186,98 @@
         "required" : [ "estimated", "from", "incoming", "incomingIfLater", "knownBills", "net", "netIfLater", "position", "positionIfLater", "recurring", "to" ],
         "type" : "object"
       },
+      "ImportCheck" : {
+        "properties" : {
+          "duplicates" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ready" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRow"
+            },
+            "type" : "array"
+          },
+          "wrong" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "duplicates", "ready", "rows", "wrong" ],
+        "type" : "object"
+      },
+      "ImportProblem" : {
+        "properties" : {
+          "column" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "column", "message", "value" ],
+        "type" : "object"
+      },
+      "ImportResult" : {
+        "properties" : {
+          "added" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leftOut" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "added", "leftOut" ],
+        "type" : "object"
+      },
+      "ImportRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : [ "string", "null" ]
+          },
+          "date" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "details" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "duplicate" : {
+            "type" : [ "string", "null" ]
+          },
+          "problems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ImportProblem"
+            },
+            "type" : "array"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "READY", "DUPLICATE", "WRONG" ],
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "date", "details", "duplicate", "problems", "row", "status", "title" ],
+        "type" : "object"
+      },
       "InvoiceDetails" : {
         "properties" : {
           "customerId" : {
@@ -2962,6 +3054,144 @@
         "tags" : [ "contact-controller" ]
       }
     },
+    "/api/v1/organizations/{organizationId}/contacts/import" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "include",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rows",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/contacts/import/check" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/contacts/import/template" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
+      }
+    },
     "/api/v1/organizations/{organizationId}/contacts/{contactId}" : {
       "get" : {
         "parameters" : [ {
@@ -3408,6 +3638,144 @@
           }
         },
         "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/import" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "include",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rows",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-import-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/import/check" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-import-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/import/template" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-import-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/expenses/{expenseId}" : {

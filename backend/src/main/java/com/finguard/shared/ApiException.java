@@ -21,6 +21,13 @@ public class ApiException extends ErrorResponseException {
         return invalid;
     }
 
+    /** The messages by field, or empty if this is not about a field. */
+    @SuppressWarnings("unchecked")
+    public Map<String, String> fieldErrors() {
+        var properties = getBody().getProperties();
+        return properties == null ? Map.of() : (Map<String, String>) properties.getOrDefault("errors", Map.of());
+    }
+
     /** The user edited an old version. Saving it would silently undo someone else's change. */
     public static ApiException changedBySomeoneElse() {
         return new ApiException(HttpStatus.CONFLICT, "CHANGED_BY_SOMEONE_ELSE",

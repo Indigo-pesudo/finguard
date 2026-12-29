@@ -48,15 +48,24 @@ export async function apiGet<T>(path: string): Promise<T> {
 }
 
 async function change<T>(method: string, path: string, body?: unknown, headers = {}): Promise<T> {
+  return sendChange<T>(path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+async function sendChange<T>(path: string, init: RequestInit): Promise<T> {
   // Login and logout remove the CSRF cookie. Any GET request issues a new one.
   if (!csrfToken()) await send('/auth/me', {})
-  return parse<T>(
-    await send(path, {
-      method,
-      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken() ?? '', ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  )
+  return parse<T>(await send(path, { ...init, headers: { ...init.headers, 'X-XSRF-TOKEN': csrfToken() ?? '' } }))
+}
+
+/** Sends a form with files. The browser sets the content type, because it chooses the separator. */
+export function apiUpload<T>(path: string, fields: Record<string, string | File>, headers?: Record<string, string>) {
+  const body = new FormData()
+  for (const [name, value] of Object.entries(fields)) body.append(name, value)
+  return sendChange<T>(path, { method: 'POST', headers, body })
 }
 
 export const apiPost = <T>(path: string, body?: unknown, headers?: Record<string, string>) =>

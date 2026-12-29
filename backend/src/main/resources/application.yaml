@@ -27,6 +27,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Only for CSV imports. The frontend and Nginx have limits that match.
+      max-file-size: 1MB
+      max-request-size: 1200KB
+      # Larger than the limit, so an uploaded file is never written to the disk.
+      file-size-threshold: 2MB
   session:
     jdbc:
       # Flyway creates the session tables.

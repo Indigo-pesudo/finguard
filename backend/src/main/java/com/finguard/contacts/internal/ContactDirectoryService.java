@@ -20,8 +20,17 @@ class ContactDirectoryService implements ContactDirectory {
     @Transactional(readOnly = true)
     public List<ContactSummary> find(UUID organizationId, Collection<UUID> contactIds) {
         return contacts.findByOrganizationIdAndIdIn(organizationId, contactIds).stream()
-                .map(c -> new ContactSummary(c.getId(), c.getName(), c.isCustomer(), c.isVendor(), c.isArchived(),
-                        c.getStateCode(), c.getGstin(), c.getAddress()))
-                .toList();
+                .map(ContactDirectoryService::summary).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContactSummary> all(UUID organizationId) {
+        return contacts.findByOrganizationId(organizationId).stream().map(ContactDirectoryService::summary).toList();
+    }
+
+    private static ContactSummary summary(Contact c) {
+        return new ContactSummary(c.getId(), c.getName(), c.isCustomer(), c.isVendor(), c.isArchived(),
+                c.getStateCode(), c.getGstin(), c.getAddress());
     }
 }

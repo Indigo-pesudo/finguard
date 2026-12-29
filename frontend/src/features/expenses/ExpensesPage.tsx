@@ -29,9 +29,14 @@ export function ExpensesPage() {
             Recurring expenses
           </Link>
           {business.role !== 'VIEWER' && (
-            <Link to="new" className="underline">
-              Record an expense
-            </Link>
+            <>
+              <Link to="import" className="underline">
+                Import expenses
+              </Link>
+              <Link to="new" className="underline">
+                Record an expense
+              </Link>
+            </>
           )}
         </div>
       </div>

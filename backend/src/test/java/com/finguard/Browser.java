@@ -1,6 +1,7 @@
 package com.finguard;
 
 import com.jayway.jsonpath.JsonPath;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -8,6 +9,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -79,6 +81,26 @@ public class Browser {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).header("Content-Type", "application/json")
                 .header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN")).header("Idempotency-Key", key)
                 .POST(BodyPublishers.ofString(json)));
+    }
+
+    /** Sends a file as a form does. {@code fields} has pairs of a name and a value. */
+    public Response upload(String path, byte[] file, String key, String... fields) {
+        if (!cookies.containsKey("XSRF-TOKEN")) {
+            get("/api/v1/auth/me");
+        }
+        var content = new ByteArrayOutputStream();
+        for (int i = 0; i < fields.length; i += 2) {
+            content.writeBytes(("--BOUNDARY\r\nContent-Disposition: form-data; name=\"" + fields[i] + "\"\r\n\r\n"
+                    + fields[i + 1] + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+        content.writeBytes("--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.csv\"\r\n\r\n"
+                .getBytes(StandardCharsets.UTF_8));
+        content.writeBytes(file);
+        content.writeBytes("\r\n--BOUNDARY--\r\n".getBytes(StandardCharsets.UTF_8));
+        return send(HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .header("Content-Type", "multipart/form-data; boundary=BOUNDARY")
+                .header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN")).header("Idempotency-Key", key)
+                .POST(BodyPublishers.ofByteArray(content.toByteArray())));
     }
 
     private Response send(HttpRequest.Builder request) {
