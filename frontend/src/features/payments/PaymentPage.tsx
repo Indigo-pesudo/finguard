@@ -51,7 +51,10 @@ export function PaymentPage() {
               className="flex justify-between gap-4 px-4 py-3 text-sm hover:bg-muted"
             >
               <span className="font-medium">{invoice.invoiceNumber}</span>
-              <span>{formatMoney(invoice.amount)}</span>
+              <span>
+                {formatMoney(invoice.amount)}
+                {invoice.tds && ` and ${formatMoney(invoice.tds)} TDS`}
+              </span>
             </Link>
           </li>
         ))}
@@ -76,7 +79,7 @@ function ReversePayment({ businessId, paymentId }: { businessId: string; payment
           <h2 className="mb-1 text-lg font-semibold">Reverse this payment</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Use this if it was recorded by mistake or did not go through. It stays in the list, and its invoices are owed
-            again. This cannot be undone.
+            again. TDS recorded with it is reversed too. This cannot be undone.
           </p>
           <SubmitForm
             submitLabel="Reverse payment"

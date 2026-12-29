@@ -7,6 +7,7 @@ import { ContactField } from '@/features/contacts/ContactField'
 import { useInvoice, useInvoices } from '@/features/invoices/api'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { PaymentForm } from '@/features/payments/PaymentForm'
+import { TdsField } from '@/features/tds/TdsField'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
@@ -32,7 +33,7 @@ function OneInvoice({ businessId, invoiceId }: { businessId: string; invoiceId: 
   const invoice = useInvoice(businessId, invoiceId)
   const navigate = useNavigate()
   if (!invoice.data) return <QueryStatus error={invoice.error} onRetry={() => invoice.refetch()} />
-  const { issued, balance, customerName, customerId } = invoice.data
+  const { issued, balance, customerName, customerId, totalBeforeTax } = invoice.data
   if (!issued || !balance) return <p>Only issued invoices can be paid.</p>
   return (
     <>
@@ -43,8 +44,8 @@ function OneInvoice({ businessId, invoiceId }: { businessId: string; invoiceId: 
         businessId={businessId}
         customerId={customerId}
         initialAmount={balance.outstanding}
-        singleInvoice
-        allocations={(amount) => [{ invoiceId, amount, tds: null }]}
+        singleInvoice={{ beforeTax: totalBeforeTax }}
+        allocations={(amount, tds) => [{ invoiceId, amount, tds }]}
         onRecorded={() => navigate(`/businesses/${businessId}/invoices/${invoiceId}`, { replace: true })}
       />
     </>
@@ -64,6 +65,7 @@ function SeveralInvoices({ businessId }: { businessId: string }) {
 function SplitPayment({ businessId, customerId }: { businessId: string; customerId: string }) {
   const open = useInvoices(businessId, 'OUTSTANDING', 0, customerId)
   const [amounts, setAmounts] = useState<Record<string, string>>({})
+  const [tds, setTds] = useState<Record<string, string>>({})
   // The backend names errors by position, so this remembers which invoices were sent.
   const [sent, setSent] = useState<string[]>([])
   const navigate = useNavigate()
@@ -76,8 +78,8 @@ function SplitPayment({ businessId, customerId }: { businessId: string; customer
       customerId={customerId}
       allocations={() => {
         const split = invoices
-          .map((invoice) => ({ invoiceId: invoice.id, amount: (amounts[invoice.id] ?? '').trim(), tds: null }))
-          .filter((item) => item.amount !== '')
+          .map(({ id }) => ({ invoiceId: id, amount: (amounts[id] ?? '').trim(), tds: tds[id]?.trim() || null }))
+          .filter((item) => item.amount !== '' || item.tds)
         setSent(split.map((item) => item.invoiceId))
         return split
       }}
@@ -103,22 +105,30 @@ function SplitPayment({ businessId, customerId }: { businessId: string; customer
                       {formatMoney(owed)} still owed, due {formatDate(invoice.dueDate)}
                     </div>
                   </div>
-                  <div className="flex items-end gap-2">
-                    <FormField
-                      label={`₹ for ${invoice.invoiceNumber}`}
-                      inputMode="decimal"
-                      value={amounts[invoice.id] ?? ''}
-                      onChange={(event) => setAmounts({ ...amounts, [invoice.id]: event.target.value })}
-                      error={errors[`allocations[${position}].amount`] ?? errors[`allocations[${position}].invoiceId`]}
+                  <div className="flex flex-wrap items-start gap-4">
+                    <div className="flex items-end gap-2">
+                      <FormField
+                        label={`₹ for ${invoice.invoiceNumber}`}
+                        inputMode="decimal"
+                        value={amounts[invoice.id] ?? ''}
+                        onChange={(event) => setAmounts({ ...amounts, [invoice.id]: event.target.value })}
+                        error={errors[`allocations[${position}].amount`] ?? errors[`allocations[${position}].invoiceId`]}
+                      />
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        aria-label={`Pay all of ${invoice.invoiceNumber}`}
+                        onClick={() => setAmounts({ ...amounts, [invoice.id]: owed })}
+                      >
+                        All
+                      </Button>
+                    </div>
+                    <TdsField
+                      label={`TDS on ${invoice.invoiceNumber} (optional)`}
+                      beforeTax={invoice.totalBeforeTax}
+                      onValue={(value) => setTds({ ...tds, [invoice.id]: value })}
+                      error={errors[`allocations[${position}].tds`]}
                     />
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      aria-label={`Pay all of ${invoice.invoiceNumber}`}
-                      onClick={() => setAmounts({ ...amounts, [invoice.id]: owed })}
-                    >
-                      All
-                    </Button>
                   </div>
                 </li>
               )

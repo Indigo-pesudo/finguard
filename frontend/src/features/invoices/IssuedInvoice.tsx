@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { InvoiceCreditNotes } from '@/features/creditNotes/InvoiceCreditNotes'
 import { useVoidInvoice, type Invoice } from '@/features/invoices/api'
 import { InvoiceAmounts } from '@/features/invoices/InvoiceAmounts'
+import { InvoiceTds } from '@/features/tds/InvoiceTds'
 import { InvoicePayments } from '@/features/invoices/InvoicePayments'
 import { documentTitles } from '@/features/invoices/labels'
 import { Party } from '@/features/invoices/Party'
@@ -69,6 +70,7 @@ export function IssuedInvoice({ business, invoice, issued }: { business: Busines
         FinGuard does not guarantee that this document meets GST requirements. Ask an accountant before relying on it.
       </p>
       <InvoicePayments business={business} invoice={invoice} />
+      <InvoiceTds business={business} invoice={invoice} />
       <InvoiceCreditNotes business={business} invoice={invoice} />
       {business.role === 'OWNER' && invoice.balance && (
         <VoidInvoice businessId={business.id} invoice={invoice} number={issued.invoiceNumber} />
@@ -91,8 +93,8 @@ function VoidInvoice({ businessId, invoice, number }: { businessId: string; invo
         <>
           <h2 className="mb-1 text-lg font-semibold">Void this invoice</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            It stays in the list with its number, marked as void. This cannot be undone. Reverse its payments
-            and void its credit notes first.
+            It stays in the list with its number, marked as void. This cannot be undone. Reverse its
+            payments and TDS, and void its credit notes first.
           </p>
           <SubmitForm
             submitLabel={`Void ${number}`}

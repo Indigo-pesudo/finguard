@@ -3,19 +3,20 @@ import { FormField } from '@/components/FormField'
 import { SubmitForm } from '@/components/SubmitForm'
 import { paidValues, useRecordPayment, type Payment, type PaymentDetails } from '@/features/payments/api'
 import { PaidFields } from '@/features/payments/PaidFields'
+import { TdsField } from '@/features/tds/TdsField'
 import { formErrors } from '@/lib/formErrors'
 
 type Props = {
   businessId: string
   customerId: string
   initialAmount?: string
-  /** How the payment is split. The amount received is passed in for a payment of a single invoice. */
-  allocations: (amount: string) => PaymentDetails['allocations']
+  /** How the payment is split. The amount received and the TDS are passed in for a payment of a single invoice. */
+  allocations: (amount: string, tds: string | null) => PaymentDetails['allocations']
   onRecorded: (payment: Payment) => void
   /** Fields that come first. They get the errors by name, such as "allocations[0].amount". */
   children?: (errors: Record<string, string>) => ReactNode
   /** With one invoice there is one amount field, so it also shows the errors of the split. */
-  singleInvoice?: boolean
+  singleInvoice?: { beforeTax: string }
 }
 
 export function PaymentForm({
@@ -25,13 +26,15 @@ export function PaymentForm({
   allocations,
   onRecorded,
   children,
-  singleInvoice = false,
+  singleInvoice,
 }: Props) {
   const record = useRecordPayment(businessId)
   // One key per form, so pressing the button again after a lost connection cannot record it twice.
   const [key] = useState(() => crypto.randomUUID())
   const { form, fields } = formErrors(record.error)
-  const splitError = Object.entries(fields).find(([name]) => name.startsWith('allocations'))?.[1]
+  const splitError = Object.entries(fields).find(
+    ([name]) => name.startsWith('allocations') && !name.endsWith('.tds'),
+  )?.[1]
   return (
     <SubmitForm
       submitLabel="Record payment"
@@ -45,7 +48,7 @@ export function PaymentForm({
               customerId,
               amount: values.amount ?? '',
               ...paidValues(values),
-              allocations: allocations(values.amount ?? ''),
+              allocations: allocations(values.amount ?? '', values.tds?.trim() || null),
             },
           },
           { onSuccess: onRecorded },
@@ -62,6 +65,14 @@ export function PaymentForm({
           hint="Only money that reached you. Leave out tax (TDS) that the customer deducted."
           error={fields.amount ?? (singleInvoice ? splitError : undefined)}
         />
+        {singleInvoice && (
+          <TdsField
+            label="TDS deducted in ₹ (optional)"
+            name="tds"
+            beforeTax={singleInvoice.beforeTax}
+            error={fields['allocations[0].tds']}
+          />
+        )}
         <PaidFields errors={fields} />
       </div>
     </SubmitForm>

@@ -14,11 +14,16 @@ export function PaymentsPage() {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Payments</h1>
-        {business.role !== 'VIEWER' && (
-          <Link to="new" className="text-sm font-medium underline">
-            Record a payment
+        <div className="flex gap-4 text-sm font-medium">
+          <Link to="tds" className="underline">
+            TDS by year
           </Link>
-        )}
+          {business.role !== 'VIEWER' && (
+            <Link to="new" className="underline">
+              Record a payment
+            </Link>
+          )}
+        </div>
       </div>
       {!payments.data ? (
         <QueryStatus error={payments.error} onRetry={() => payments.refetch()} />

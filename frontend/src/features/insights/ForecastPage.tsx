@@ -282,7 +282,7 @@ function Assumptions({ laterDays }: { laterDays: number }) {
         <li>Bills are paid in full when they are due, and overdue ones in the first week.</li>
         <li>Sales you have not invoiced yet are missing, so later weeks may look too low.</li>
         <li>Seasons, loans, tax payments and money you take out are missing, unless you recorded them as expenses.</li>
-        <li>If customers deduct TDS, less will come in than shown.</li>
+        <li>If customers deduct TDS that is not recorded yet, less will come in than shown.</li>
       </ul>
     </Section>
   )

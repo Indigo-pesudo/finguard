@@ -1,6 +1,6 @@
 import { addBusiness, expect, figure, openLink, openTab, register, test } from './helpers'
 
-test('issue an invoice with GST, receive part of it, reverse the payment, and credit part of it', async ({ page }) => {
+test('issue an invoice with GST, receive part of it, credit part of it, and settle the rest with TDS', async ({ page }) => {
   await register(page, 'Asha Rao')
   await addBusiness(page, { gstin: '27AAPFU0939F1ZV' })
 
@@ -82,4 +82,26 @@ test('issue an invoice with GST, receive part of it, reverse the payment, and cr
   await openTab(page, 'Dashboard')
   await expect(figure(page, 'Received from customers')).toContainText('₹0.00')
   await expect(figure(page, 'Customers owe you')).toContainText('₹11,800.00')
+
+  // By hand: 12,505.00 − 2,505.00 = 10,000.00 before GST, and 2% of it is 200.00. 11,800.00 − 200.00 = 11,600.00.
+  await openTab(page, 'Invoices')
+  await page.getByRole('link', { name: /Ravi Stores/ }).click()
+  await openLink(page, 'Record a payment')
+  await page.getByLabel('Amount received').fill('11600')
+  await page.getByLabel('TDS deducted').fill('150')
+  await page.getByRole('button', { name: 'Record payment' }).click()
+  await expect(page.getByText('₹11,600.00 received · ₹150.00 TDS · ₹2,955.90 credited · ₹50.00 still owed')).toBeVisible()
+  await page.getByRole('link', { name: 'record TDS alone' }).click()
+  await expect(page.getByRole('heading', { name: 'Record TDS', exact: true, level: 1 })).toBeVisible()
+  await page.getByLabel('TDS deducted').fill('50')
+  await page.getByRole('button', { name: 'Record TDS' }).click()
+  await expect(page.getByText('Paid', { exact: true })).toBeVisible()
+
+  await openTab(page, 'Dashboard')
+  await expect(figure(page, 'Received from customers')).toContainText('₹11,600.00')
+  await expect(figure(page, 'Customers owe you')).toContainText('₹0.00')
+  await openTab(page, 'Payments')
+  await page.getByRole('link', { name: 'TDS by year' }).click()
+  await expect(page.getByRole('heading', { name: 'Tax deducted by customers (TDS)', exact: true, level: 1 })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Ravi Stores ₹200.00' })).toBeVisible()
 })
