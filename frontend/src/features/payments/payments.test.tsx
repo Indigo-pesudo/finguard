@@ -126,7 +126,7 @@ test('pays one invoice, and sends the same key again after a lost connection', a
     amount: '100',
     method: 'CASH',
     reference: null,
-    allocations: [{ invoiceId: 'one', amount: '100' }],
+    allocations: [{ invoiceId: 'one', amount: '100', tds: null }],
   })
 })
 

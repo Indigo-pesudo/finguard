@@ -80,6 +80,22 @@ public final class InvoiceApi {
                  "allocations": [%s]}""".formatted(customerId, amount, String.join(",", allocations));
     }
 
+    /** Paid on 27 December 2026 by bank transfer. {@code split} is groups of invoice, amount and TDS. */
+    public static String paymentWithTds(String customerId, String amount, String... split) {
+        var allocations = new ArrayList<String>();
+        for (int i = 0; i < split.length; i += 3) {
+            allocations.add("{\"invoiceId\": \"%s\", \"amount\": \"%s\", \"tds\": %s}"
+                    .formatted(split[i], split[i + 1], text(split[i + 2])));
+        }
+        return """
+                {"customerId": "%s", "paidOn": "2026-12-27", "amount": "%s", "method": "BANK_TRANSFER",
+                 "reference": null, "allocations": [%s]}""".formatted(customerId, amount, String.join(",", allocations));
+    }
+
+    public static String tds(String date, String amount) {
+        return "{\"deductedOn\": \"%s\", \"amount\": \"%s\"}".formatted(date, amount);
+    }
+
     /** Dated 28 December 2026. {@code lines} is pairs of line number and amount before tax. */
     public static String credit(String total, Object... lines) {
         var amounts = new ArrayList<String>();

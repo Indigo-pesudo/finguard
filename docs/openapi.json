@@ -161,14 +161,21 @@
           "invoiceId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "tds" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "amount", "invoiceId" ],
+        "required" : [ "amount", "invoiceId", "tds" ],
         "type" : "object"
       },
       "Balance" : {
         "properties" : {
           "credited" : {
+            "type" : "string"
+          },
+          "deducted" : {
             "type" : "string"
           },
           "outstanding" : {
@@ -185,7 +192,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "credited", "outstanding", "overdue", "received", "status" ],
+        "required" : [ "credited", "deducted", "outstanding", "overdue", "received", "status" ],
         "type" : "object"
       },
       "BusinessDetails" : {
@@ -693,6 +700,22 @@
           }
         },
         "required" : [ "amounts", "customerId", "customerName" ],
+        "type" : "object"
+      },
+      "CustomerTds" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "customerId", "customerName", "total" ],
         "type" : "object"
       },
       "Event" : {
@@ -1276,6 +1299,9 @@
           "total" : {
             "type" : "string"
           },
+          "totalBeforeTax" : {
+            "type" : "string"
+          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
@@ -1288,7 +1314,7 @@
             } ]
           }
         },
-        "required" : [ "balance", "customerId", "customerName", "discountTotal", "dueDate", "exemptTotal", "grossTotal", "id", "invoiceDate", "issued", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "version", "voided" ],
+        "required" : [ "balance", "customerId", "customerName", "discountTotal", "dueDate", "exemptTotal", "grossTotal", "id", "invoiceDate", "issued", "lines", "placeOfSupply", "roundOffAmount", "status", "supplyType", "taxTotals", "taxableTotal", "total", "totalBeforeTax", "version", "voided" ],
         "type" : "object"
       },
       "InvoiceSummary" : {
@@ -1324,9 +1350,12 @@
           },
           "total" : {
             "type" : "string"
+          },
+          "totalBeforeTax" : {
+            "type" : "string"
           }
         },
-        "required" : [ "balance", "customerName", "dueDate", "id", "invoiceDate", "invoiceNumber", "status", "total" ],
+        "required" : [ "balance", "customerName", "dueDate", "id", "invoiceDate", "invoiceNumber", "status", "total", "totalBeforeTax" ],
         "type" : "object"
       },
       "IssueRequest" : {
@@ -1642,9 +1671,12 @@
           },
           "invoiceNumber" : {
             "type" : "string"
+          },
+          "tds" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "amount", "invoiceId", "invoiceNumber" ],
+        "required" : [ "amount", "invoiceId", "invoiceNumber", "tds" ],
         "type" : "object"
       },
       "Party" : {
@@ -2070,6 +2102,94 @@
           }
         },
         "required" : [ "amount", "taxType" ],
+        "type" : "object"
+      },
+      "TdsDetails" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "deductedOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "deductedOn" ],
+        "type" : "object"
+      },
+      "TdsResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "deductedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "paymentId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "reversal" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Reversal"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "amount", "customerId", "customerName", "deductedOn", "id", "invoiceId", "invoiceNumber", "paymentId", "reversal" ],
+        "type" : "object"
+      },
+      "TdsYear" : {
+        "properties" : {
+          "customers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerTds"
+            },
+            "type" : "array"
+          },
+          "deductions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TdsResponse"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "customers", "deductions", "from", "hasMore", "to", "total" ],
         "type" : "object"
       },
       "UserResponse" : {
@@ -3854,6 +3974,93 @@
         "tags" : [ "invoice-controller" ]
       }
     },
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/tds-deductions" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TdsResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tds-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TdsDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TdsResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "tds-controller" ]
+      }
+    },
     "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/void" : {
       "post" : {
         "parameters" : [ {
@@ -4634,6 +4841,97 @@
           }
         },
         "tags" : [ "tax-rate-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/tds-deductions" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "financialYear",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 2099,
+            "minimum" : 1999,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TdsYear"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tds-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/tds-deductions/{deductionId}/reverse" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "deductionId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReverseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TdsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tds-controller" ]
       }
     },
     "/api/v1/states" : {

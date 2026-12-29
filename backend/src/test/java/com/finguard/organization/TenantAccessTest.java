@@ -23,6 +23,7 @@ import static com.finguard.invoicing.InvoiceApi.payment;
 import static com.finguard.invoicing.InvoiceApi.paymentsOf;
 import static com.finguard.invoicing.InvoiceApi.taxRate;
 import static com.finguard.invoicing.InvoiceApi.taxRatesOf;
+import static com.finguard.invoicing.InvoiceApi.tds;
 import static com.finguard.invoicing.InvoiceApi.voidBody;
 import static com.finguard.organization.BusinessApi.addMember;
 import static com.finguard.organization.BusinessApi.createBusiness;
@@ -68,7 +69,7 @@ class TenantAccessTest {
 
         String name() {
             return method + " " + path.split("\\?")[0].replace("readyId", "invoiceId").replace("issuedId", "invoiceId")
-                    .replace("creditableId", "invoiceId")
+                    .replace("creditableId", "invoiceId").replace("overdueId", "invoiceId")
                     .replace("unpaidId", "expenseId").replace("paidId", "expenseId").replace("wrongId", "expenseId")
                     .replace("billId", "expenseId");
         }
@@ -115,6 +116,11 @@ class TenantAccessTest {
                     payment("{contactId}", "1", "{payableId}", "1")),
             new Endpoint("GET", BASE + "/payments/{paymentId}", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/payments/{paymentId}/reverse", "OWNER", 200, "{\"reason\": \"Bounced\"}"),
+            new Endpoint("GET", BASE + "/tds-deductions?financialYear=2026", EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/invoices/{overdueId}/tds-deductions", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/invoices/{overdueId}/tds-deductions", "OWNER ACCOUNTANT", 201,
+                    tds("2026-12-02", "0.01")),
+            new Endpoint("POST", BASE + "/tds-deductions/{deductionId}/reverse", "OWNER", 200, "{\"reason\": \"Mistake\"}"),
             new Endpoint("GET", BASE + "/expense-categories", EVERYONE, 200, ""),
             // Named after a contact, because names must be unique.
             new Endpoint("POST", BASE + "/expense-categories", "OWNER ACCOUNTANT", 201, "{\"name\": \"{contactId}\"}"),
@@ -160,7 +166,8 @@ class TenantAccessTest {
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
             String issuedId, String payableId, String paymentId, String categoryId, String expenseId,
             String unpaidId, String paidId, String wrongId, String alertId,
-            String billId, String recurringExpenseId, String creditableId, String creditNoteId) {
+            String billId, String recurringExpenseId, String creditableId, String creditNoteId,
+            String overdueId, String deductionId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
@@ -171,7 +178,8 @@ class TenantAccessTest {
                     .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId)
                     .replace("{alertId}", alertId).replace("{billId}", billId)
                     .replace("{recurringExpenseId}", recurringExpenseId)
-                    .replace("{creditableId}", creditableId).replace("{creditNoteId}", creditNoteId);
+                    .replace("{creditableId}", creditableId).replace("{creditNoteId}", creditNoteId)
+                    .replace("{overdueId}", overdueId).replace("{deductionId}", deductionId);
         }
     }
 
@@ -209,7 +217,9 @@ class TenantAccessTest {
                 create(owner, recurringOf(organizationId),
                         recurring(categoryId, "Recurring " + name, "1", "MONTHLY", "2026-12-05")),
                 creditableId, create(owner, invoicesOf(organizationId) + "/" + creditableId + "/credit-notes",
-                        credit("1.00", 1, "1")));
+                        credit("1.00", 1, "1")),
+                overdueId, create(owner, invoicesOf(organizationId) + "/" + overdueId + "/tds-deductions",
+                        tds("2026-12-02", "0.01")));
     }
 
     private static String alertsOf(UUID organizationId) {
@@ -313,6 +323,8 @@ class TenantAccessTest {
                 .containsExactly("DRAFT", "DRAFT", "ISSUED", "ISSUED", "ISSUED", "ISSUED");
         assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.creditableId() + "/credit-notes")
                 .<List<Object>>json("$[*].voided")).containsOnlyNulls().hasSize(1);
+        assertThat(ownerB.get(invoicesOf(businessB) + "/" + recordsOfB.overdueId() + "/tds-deductions")
+                .<List<Object>>json("$[*].reversal")).containsOnlyNulls().hasSize(1);
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
         assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))
@@ -339,6 +351,9 @@ class TenantAccessTest {
                 .containsOnly("Contact A");
         assertThat(ownerA.get(invoicesOf(businessA) + "?status=ISSUED")
                 .<List<String>>json("$.invoices[*].customerName")).containsOnly("Contact A");
+        var tdsOfA = ownerA.get("/api/v1/organizations/" + businessA + "/tds-deductions?financialYear=2026");
+        assertThat(tdsOfA.<String>json("$.total")).isEqualTo("0.01");
+        assertThat(tdsOfA.body()).contains("Contact A").doesNotContain("Contact B");
         assertThat(ownerA.get(paymentsOf(businessA)).<List<String>>json("$.payments[*].customerName"))
                 .containsExactly("Contact A");
         assertThat(ownerA.get(categoriesOf(businessA)).<List<String>>json("$[*].name")).contains("Category A")

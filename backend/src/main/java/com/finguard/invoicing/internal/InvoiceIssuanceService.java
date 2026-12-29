@@ -78,11 +78,15 @@ class InvoiceIssuanceService {
     @Transactional
     public InvoiceResponse voidInvoice(UUID organizationId, UUID userId, UUID invoiceId, VoidRequest request) {
         var invoice = invoices.lockIssued(organizationId, invoiceId, request.version());
-        // The lock on the invoice also keeps new payments and credit notes waiting.
+        // The lock on the invoice also keeps new payments, TDS and credit notes waiting.
         var balance = balances.balance(organizationId, invoiceId);
         if (balance != null && new BigDecimal(balance.received()).signum() > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_PAYMENTS",
                     "This invoice has payments. Reverse them before voiding it.");
+        }
+        if (balance != null && new BigDecimal(balance.deducted()).signum() > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_TDS",
+                    "This invoice has TDS. Reverse it before voiding the invoice.");
         }
         if (balance != null && new BigDecimal(balance.credited()).signum() > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "INVOICE_HAS_CREDIT_NOTES",

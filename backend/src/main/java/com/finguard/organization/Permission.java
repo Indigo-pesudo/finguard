@@ -23,6 +23,7 @@ public enum Permission {
     EDIT_DRAFT_INVOICES(OWNER, ACCOUNTANT),
     ISSUE_INVOICES(OWNER, ACCOUNTANT),
     VOID_INVOICES(OWNER),
+    /** All payment rows also cover tax that customers deducted (TDS). */
     VIEW_PAYMENTS(OWNER, ACCOUNTANT, VIEWER),
     RECORD_PAYMENTS(OWNER, ACCOUNTANT),
     REVERSE_PAYMENTS(OWNER),

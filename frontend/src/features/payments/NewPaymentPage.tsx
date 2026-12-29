@@ -44,7 +44,7 @@ function OneInvoice({ businessId, invoiceId }: { businessId: string; invoiceId: 
         customerId={customerId}
         initialAmount={balance.outstanding}
         singleInvoice
-        allocations={(amount) => [{ invoiceId, amount }]}
+        allocations={(amount) => [{ invoiceId, amount, tds: null }]}
         onRecorded={() => navigate(`/businesses/${businessId}/invoices/${invoiceId}`, { replace: true })}
       />
     </>
@@ -76,7 +76,7 @@ function SplitPayment({ businessId, customerId }: { businessId: string; customer
       customerId={customerId}
       allocations={() => {
         const split = invoices
-          .map((invoice) => ({ invoiceId: invoice.id, amount: (amounts[invoice.id] ?? '').trim() }))
+          .map((invoice) => ({ invoiceId: invoice.id, amount: (amounts[invoice.id] ?? '').trim(), tds: null }))
           .filter((item) => item.amount !== '')
         setSent(split.map((item) => item.invoiceId))
         return split

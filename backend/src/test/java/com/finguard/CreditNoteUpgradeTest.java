@@ -37,7 +37,7 @@ class CreditNoteUpgradeTest {
         }
     }
 
-    private static List<String> balances(Statement statement) throws SQLException {
+    static List<String> balances(Statement statement) throws SQLException {
         var found = new ArrayList<String>();
         try (var row = statement.executeQuery("""
                 SELECT received, outstanding FROM invoice_balances b JOIN invoices i ON i.id = b.invoice_id
@@ -50,7 +50,7 @@ class CreditNoteUpgradeTest {
     }
 
     /** Invoices 1 to 6: paid, paid in two parts, payment reversed, partly paid, for ₹0, and void. */
-    private static final String RECORDS = """
+    static final String RECORDS = """
             CREATE FUNCTION pg_temp.id(kind int, n int) RETURNS uuid LANGUAGE sql
                 RETURN lpad((kind * 1000 + n)::text, 32, '0')::uuid;
             INSERT INTO users (id, email, display_name, password_hash, created_at)

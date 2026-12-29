@@ -63,5 +63,7 @@ Section 11 of the architecture names five rules. This record covers what it left
 
 - Alerts are as old as the last check, so an invoice paid since then still shows as overdue.
 - If a customer deducts TDS, the invoice stays partly paid. It shows as overdue, and never counts as paid late.
+  Since Phase 11, TDS can be recorded ([decision record 16](0016-tds.md)), and the date of the last cash
+  payment then decides.
 - Regular payments of the same amount to one vendor within 3 days look like duplicates.
 - Another late payment replaces an open "repeated delay" alert with a new one.

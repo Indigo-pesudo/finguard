@@ -37,7 +37,8 @@ how the figures are calculated and shown.
 
 ## Limits
 
-- TDS that a customer deducted still shows as owed.
+- TDS that a customer deducted still shows as owed. Since Phase 11, TDS can be recorded ([decision record 16](0016-tds.md)),
+  and is then no longer owed.
 - Void expenses and invoices are not listed under Corrections. The lists can be filtered by "Void".
 - The list of customers who owe money has no pages.
 - There are no exports, past balances or profit and loss statement. Difference is cash movement, not profit.
