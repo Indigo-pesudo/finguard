@@ -7,8 +7,11 @@ import static com.finguard.expenses.ExpenseApi.categoriesOf;
 import static com.finguard.expenses.ExpenseApi.correction;
 import static com.finguard.expenses.ExpenseApi.expense;
 import static com.finguard.expenses.ExpenseApi.expensesOf;
+import static com.finguard.expenses.ExpenseApi.link;
 import static com.finguard.expenses.ExpenseApi.markPaid;
 import static com.finguard.expenses.ExpenseApi.paidOn;
+import static com.finguard.expenses.ExpenseApi.recurring;
+import static com.finguard.expenses.ExpenseApi.recurringOf;
 import static com.finguard.invoicing.InvoiceApi.create;
 import static com.finguard.invoicing.InvoiceApi.invoice;
 import static com.finguard.invoicing.InvoiceApi.invoicesOf;
@@ -64,7 +67,8 @@ class TenantAccessTest {
 
         String name() {
             return method + " " + path.split("\\?")[0].replace("readyId", "invoiceId").replace("issuedId", "invoiceId")
-                    .replace("unpaidId", "expenseId").replace("paidId", "expenseId").replace("wrongId", "expenseId");
+                    .replace("unpaidId", "expenseId").replace("paidId", "expenseId").replace("wrongId", "expenseId")
+                    .replace("billId", "expenseId");
         }
     }
 
@@ -116,6 +120,18 @@ class TenantAccessTest {
                     markPaid(0, "2026-12-02")),
             new Endpoint("POST", BASE + "/expenses/{paidId}/reopen", "OWNER", 200, correction(0, "Bounced")),
             new Endpoint("POST", BASE + "/expenses/{wrongId}/void", "OWNER", 200, correction(0, "Mistake")),
+            new Endpoint("PUT", BASE + "/expenses/{billId}/recurring", "OWNER ACCOUNTANT", 200,
+                    link("{recurringExpenseId}", null)),
+            new Endpoint("GET", BASE + "/recurring-expenses", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/recurring-expenses", "OWNER ACCOUNTANT", 201,
+                    recurring("{categoryId}", "New", "1", "MONTHLY", "2026-12-05")),
+            new Endpoint("GET", BASE + "/recurring-expenses/{recurringExpenseId}", EVERYONE, 200, ""),
+            new Endpoint("PUT", BASE + "/recurring-expenses/{recurringExpenseId}", "OWNER ACCOUNTANT", 200,
+                    recurring("{categoryId}", "Changed", "1", "MONTHLY", "2026-12-05")),
+            new Endpoint("GET", BASE + "/recurring-expenses/{recurringExpenseId}/expenses", EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/cash-balances", EVERYONE, 200, ""),
+            new Endpoint("POST", BASE + "/cash-balances", "OWNER ACCOUNTANT", 201,
+                    "{\"balanceOn\": \"2026-12-01\", \"amount\": \"1\"}"),
             new Endpoint("GET", BASE + "/reports/summary" + PERIOD, EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/reports/receivables-aging", EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/reports/spending" + PERIOD, EVERYONE, 200, ""),
@@ -132,7 +148,8 @@ class TenantAccessTest {
     /** Existing records of one business, for the placeholders in the paths. */
     private record Records(String userId, String contactId, String taxRateId, String invoiceId, String readyId,
             String issuedId, String payableId, String paymentId, String categoryId, String expenseId,
-            String unpaidId, String paidId, String wrongId, String alertId) {
+            String unpaidId, String paidId, String wrongId, String alertId,
+            String billId, String recurringExpenseId) {
 
         String fillIn(String text) {
             return text.replace("{userId}", userId).replace("{contactId}", contactId)
@@ -141,7 +158,8 @@ class TenantAccessTest {
                     .replace("{payableId}", payableId).replace("{paymentId}", paymentId)
                     .replace("{categoryId}", categoryId).replace("{expenseId}", expenseId)
                     .replace("{unpaidId}", unpaidId).replace("{paidId}", paidId).replace("{wrongId}", wrongId)
-                    .replace("{alertId}", alertId);
+                    .replace("{alertId}", alertId).replace("{billId}", billId)
+                    .replace("{recurringExpenseId}", recurringExpenseId);
         }
     }
 
@@ -170,7 +188,11 @@ class TenantAccessTest {
                 create(owner, expensesOf(organizationId), unpaid), create(owner, expensesOf(organizationId), unpaid),
                 create(owner, expensesOf(organizationId),
                         expense(categoryId, "Expense " + name, "1", paidOn("2026-12-02"))),
-                create(owner, expensesOf(organizationId), unpaid), alertId);
+                create(owner, expensesOf(organizationId), unpaid), alertId,
+                create(owner, expensesOf(organizationId),
+                        expense(categoryId, "Expense " + name, "1", paidOn("2026-12-02"))),
+                create(owner, recurringOf(organizationId),
+                        recurring(categoryId, "Recurring " + name, "1", "MONTHLY", "2026-12-05")));
     }
 
     private static String alertsOf(UUID organizationId) {
@@ -275,7 +297,10 @@ class TenantAccessTest {
         assertThat(ownerB.get(paymentsOf(businessB)).<List<Object>>json("$.payments[*].reversal"))
                 .containsOnlyNulls();
         assertThat(ownerB.get(expensesOf(businessB)).<List<String>>json("$.expenses[*].status"))
-                .containsExactly("UNPAID", "PAID", "UNPAID", "UNPAID");
+                .containsExactly("PAID", "UNPAID", "PAID", "UNPAID", "UNPAID");
+        assertThat(ownerB.get(expensesOf(businessB)).<List<Object>>json("$.expenses[*].recurring")).containsOnlyNulls();
+        assertThat(ownerB.get(recurringOf(businessB)).<List<String>>json("$[*].description"))
+                .containsExactly("Recurring B");
         assertThat(ownerB.get(expensesOf(businessB)).<List<Integer>>json("$.expenses[*].version")).containsOnly(0);
         assertThat(ownerB.get(categoriesOf(businessB)).<List<Boolean>>json("$[*].archived")).containsOnly(false);
         assertThat(ownerB.get(alertsOf(businessB)).<List<String>>json("$.alerts[*].id"))
@@ -303,6 +328,15 @@ class TenantAccessTest {
             assertThat(ownerA.get(expensesOf(businessA) + filter).<List<String>>json("$.expenses[*].description"))
                     .containsOnly("Expense A");
         }
+        assertThat(ownerA.get(recurringOf(businessA)).<List<String>>json("$[*].description"))
+                .containsExactly("Recurring A");
+        assertThat(ownerA.get(recurringOf(businessA) + "/" + recordsOfA.recurringExpenseId() + "/expenses")
+                .<List<String>>json("$.suggested[*].description")).containsOnly("Expense A");
+        var balance = "{\"balanceOn\": \"2026-12-01\", \"amount\": \"77\"}";
+        assertThat(ownerB.post("/api/v1/organizations/" + businessB + "/cash-balances", balance).status())
+                .isEqualTo(201);
+        assertThat(ownerA.get("/api/v1/organizations/" + businessA + "/cash-balances")
+                .<List<Object>>json("$.balances")).isEmpty();
         var reports = "/api/v1/organizations/" + businessA + "/reports";
         assertThat(ownerA.get(reports + "/receivables-aging").<List<String>>json("$.customers[*].customerName"))
                 .containsExactly("Contact A");

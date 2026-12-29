@@ -32,6 +32,25 @@ public final class ExpenseApi {
                 .formatted(categoryId, description, amount, payment);
     }
 
+    public static String recurringOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/recurring-expenses";
+    }
+
+    /** Without a vendor or an end. */
+    public static String recurring(String categoryId, String description, String amount, String frequency,
+            String firstDueOn) {
+        return """
+                {"categoryId": "%s", "vendorId": null, "description": "%s", "amount": "%s", "frequency": "%s",
+                 "firstDueOn": "%s", "endsOn": null}"""
+                .formatted(categoryId, description, amount, frequency, firstDueOn);
+    }
+
+    /** Null as the period means the month in which the expense is due. */
+    public static String link(String recurringExpenseId, String period) {
+        return "{\"recurring\": {\"recurringExpenseId\": \"%s\", \"period\": %s}}"
+                .formatted(recurringExpenseId, period == null ? "null" : "\"" + period + "\"");
+    }
+
     public static String paidOn(String date) {
         return "{\"paidOn\": \"%s\", \"method\": \"UPI\", \"reference\": \"R-1\"}".formatted(date);
     }

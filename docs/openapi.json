@@ -219,6 +219,56 @@
         "required" : [ "address", "gstStatus", "gstin", "invoicePrefix", "legalName", "roundOffEnabled", "stateCode" ],
         "type" : "object"
       },
+      "CashBalancePage" : {
+        "properties" : {
+          "balances" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CashBalanceResponse"
+            },
+            "type" : "array"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "balances", "hasMore" ],
+        "type" : "object"
+      },
+      "CashBalanceRequest" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "-?\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "balanceOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "balanceOn" ],
+        "type" : "object"
+      },
+      "CashBalanceResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "balanceOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "enteredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "balanceOn", "enteredAt", "id" ],
+        "type" : "object"
+      },
       "CategoryRequest" : {
         "properties" : {
           "name" : {
@@ -521,12 +571,19 @@
               "type" : "null"
             } ]
           },
+          "recurring" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/RecurringLink"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "vendorId" : {
             "format" : "uuid",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "amount", "categoryId", "description", "dueDate", "expenseDate", "payment", "vendorId" ],
+        "required" : [ "amount", "categoryId", "description", "dueDate", "expenseDate", "payment", "recurring", "vendorId" ],
         "type" : "object"
       },
       "ExpensePage" : {
@@ -590,6 +647,23 @@
         "required" : [ "amount", "method", "paidOn", "reference", "reversal" ],
         "type" : "object"
       },
+      "ExpenseRecurring" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "period" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "recurringExpenseId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "period", "recurringExpenseId" ],
+        "type" : "object"
+      },
       "ExpenseResponse" : {
         "properties" : {
           "amount" : {
@@ -626,6 +700,13 @@
             },
             "type" : "array"
           },
+          "recurring" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ExpenseRecurring"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "status" : {
             "enum" : [ "UNPAID", "PAID", "VOID" ],
             "type" : "string"
@@ -649,7 +730,7 @@
             } ]
           }
         },
-        "required" : [ "amount", "categoryId", "categoryName", "description", "dueDate", "expenseDate", "id", "overdue", "payments", "status", "vendorId", "vendorName", "version", "voided" ],
+        "required" : [ "amount", "categoryId", "categoryName", "description", "dueDate", "expenseDate", "id", "overdue", "payments", "recurring", "status", "vendorId", "vendorName", "version", "voided" ],
         "type" : "object"
       },
       "ExpenseReversal" : {
@@ -1018,6 +1099,19 @@
         "required" : [ "amount", "percentage", "taxType" ],
         "type" : "object"
       },
+      "LinkRequest" : {
+        "properties" : {
+          "recurring" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/RecurringLink"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "recurring" ],
+        "type" : "object"
+      },
       "LoginRequest" : {
         "properties" : {
           "email" : {
@@ -1265,6 +1359,123 @@
           }
         },
         "required" : [ "amount", "customerId", "customerName", "id", "invoices", "method", "paidOn", "reference", "reversal" ],
+        "type" : "object"
+      },
+      "RecurringBills" : {
+        "properties" : {
+          "linked" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseResponse"
+            },
+            "type" : "array"
+          },
+          "suggested" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "linked", "suggested" ],
+        "type" : "object"
+      },
+      "RecurringExpenseDetails" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "firstDueOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "frequency" : {
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "amount", "categoryId", "description", "endsOn", "firstDueOn", "frequency", "vendorId" ],
+        "type" : "object"
+      },
+      "RecurringExpenseResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "firstDueOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "frequency" : {
+            "enum" : [ "MONTHLY", "QUARTERLY", "YEARLY" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "nextDueOn" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "vendorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "categoryId", "categoryName", "description", "endsOn", "firstDueOn", "frequency", "id", "nextDueOn", "vendorId", "vendorName", "version" ],
+        "type" : "object"
+      },
+      "RecurringLink" : {
+        "properties" : {
+          "period" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "recurringExpenseId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "period", "recurringExpenseId" ],
         "type" : "object"
       },
       "RegisterRequest" : {
@@ -1888,6 +2099,77 @@
         "tags" : [ "organization-controller" ]
       }
     },
+    "/api/v1/organizations/{organizationId}/cash-balances" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashBalancePage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-balance-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashBalanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashBalanceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-balance-controller" ]
+      }
+    },
     "/api/v1/organizations/{organizationId}/contacts" : {
       "get" : {
         "parameters" : [ {
@@ -2463,6 +2745,58 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/MarkPaidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}/recurring" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkRequest"
               }
             }
           },
@@ -3158,6 +3492,187 @@
           }
         },
         "tags" : [ "payment-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/recurring-expenses" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecurringExpenseResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recurring-expense-controller" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecurringExpenseDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringExpenseResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "recurring-expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/recurring-expenses/{recurringExpenseId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "recurringExpenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recurring-expense-controller" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "recurringExpenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecurringExpenseDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recurring-expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/recurring-expenses/{recurringExpenseId}/expenses" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "recurringExpenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringBills"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recurring-expense-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/reports/corrections" : {

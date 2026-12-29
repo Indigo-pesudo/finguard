@@ -2,6 +2,7 @@ package com.finguard.expenses.internal;
 
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -25,6 +26,39 @@ interface ExpenseRepository extends Repository<Expense, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Expense e WHERE e.organizationId = :organizationId AND e.id = :id")
     Optional<Expense> findAndLock(UUID organizationId, UUID id);
+
+    /** The bill of a recurring expense for one month. There is at most one. */
+    @Query("""
+            SELECT e FROM Expense e WHERE e.organizationId = :organizationId
+              AND e.recurringExpenseId = :recurringExpenseId AND e.recurringPeriod = :period AND e.voidedAt IS NULL""")
+    Optional<Expense> findBill(UUID organizationId, UUID recurringExpenseId, LocalDate period);
+
+    /** Months from {@code from} that already have a bill. */
+    @Query("""
+            SELECT new com.finguard.expenses.internal.ExpenseRepository$RecordedPeriod(
+                e.recurringExpenseId, e.recurringPeriod)
+            FROM Expense e
+            WHERE e.organizationId = :organizationId AND e.recurringPeriod >= :from AND e.voidedAt IS NULL""")
+    List<RecordedPeriod> findRecordedPeriods(UUID organizationId, LocalDate from);
+
+    record RecordedPeriod(UUID recurringExpenseId, LocalDate period) {
+    }
+
+    /** Newest first, without void ones. */
+    @Query("""
+            SELECT e FROM Expense e JOIN FETCH e.category
+            WHERE e.organizationId = :organizationId AND e.recurringExpenseId = :recurringExpenseId
+              AND e.expenseDate >= :from AND e.voidedAt IS NULL
+            ORDER BY e.recurringPeriod DESC""")
+    List<Expense> findLinked(UUID organizationId, UUID recurringExpenseId, LocalDate from);
+
+    /** Newest first, without void ones. */
+    @Query("""
+            SELECT e FROM Expense e JOIN FETCH e.category c
+            WHERE e.organizationId = :organizationId AND c.id = :categoryId AND e.recurringExpenseId IS NULL
+              AND e.expenseDate >= :from AND e.voidedAt IS NULL
+            ORDER BY e.expenseDate DESC, e.id DESC""")
+    List<Expense> findUnlinked(UUID organizationId, UUID categoryId, LocalDate from);
 
     /** {@code filter} is "ALL" or an ExpenseFilter. The same rules as in ExpenseResponse. Newest first. */
     @Query("""

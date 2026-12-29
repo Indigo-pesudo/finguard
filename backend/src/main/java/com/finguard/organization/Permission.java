@@ -28,7 +28,7 @@ public enum Permission {
     REVERSE_PAYMENTS(OWNER),
     EDIT_TAX_RATES(OWNER),
 
-    /** Expenses include their categories. */
+    /** Expenses include their categories and recurring expenses. */
     VIEW_EXPENSES(OWNER, ACCOUNTANT, VIEWER),
     /** Record, change and pay. */
     EDIT_EXPENSES(OWNER, ACCOUNTANT),
@@ -41,7 +41,10 @@ public enum Permission {
     VIEW_ALERTS(OWNER, ACCOUNTANT, VIEWER),
     /** Check now and dismiss. */
     MANAGE_ALERTS(OWNER, ACCOUNTANT),
-    EDIT_ALERT_LIMITS(OWNER);
+    EDIT_ALERT_LIMITS(OWNER),
+
+    VIEW_CASH_BALANCES(OWNER, ACCOUNTANT, VIEWER),
+    ENTER_CASH_BALANCES(OWNER, ACCOUNTANT);
 
     private final Set<Role> roles;
 

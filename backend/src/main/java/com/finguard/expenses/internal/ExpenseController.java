@@ -1,6 +1,7 @@
 package com.finguard.expenses.internal;
 
 import com.finguard.expenses.internal.ExpenseResponse.ExpensePage;
+import com.finguard.expenses.internal.RecurringLink.LinkRequest;
 import com.finguard.identity.CurrentUser;
 import com.finguard.organization.Permission;
 import com.finguard.organization.RequiresPermission;
@@ -60,6 +61,15 @@ class ExpenseController {
             @AuthenticationPrincipal CurrentUser user, @RequestParam long version,
             @Valid @RequestBody ExpenseDetails body) {
         return expenses.update(organizationId, user.id(), expenseId, version, body);
+    }
+
+    /** Also for a paid expense: only what it belongs to changes. */
+    @PutMapping("/{expenseId}/recurring")
+    @RequiresPermission(Permission.EDIT_EXPENSES)
+    ExpenseResponse link(@PathVariable UUID organizationId, @PathVariable UUID expenseId,
+            @AuthenticationPrincipal CurrentUser user, @RequestParam long version,
+            @Valid @RequestBody LinkRequest body) {
+        return expenses.link(organizationId, user.id(), expenseId, version, body.recurring());
     }
 
     @PostMapping("/{expenseId}/mark-paid")

@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 /** A bill or other cost. Whether it is paid follows from its payments. */
 @Entity
@@ -37,6 +38,8 @@ class Expense {
     private BigDecimal amount;
     private LocalDate expenseDate;
     private LocalDate dueDate;
+    private UUID recurringExpenseId;
+    private LocalDate recurringPeriod;
     private Instant voidedAt;
     private UUID voidedBy;
     private String voidReason;
@@ -74,6 +77,12 @@ class Expense {
         this.amount = details.money();
         this.expenseDate = details.expenseDate();
         this.dueDate = details.dueDate();
+    }
+
+    /** Both or neither. {@code period} is the first day of the month that the bill is for. */
+    void setRecurring(@Nullable UUID recurringExpenseId, @Nullable LocalDate period) {
+        this.recurringExpenseId = recurringExpenseId;
+        this.recurringPeriod = period;
     }
 
     void voidExpense(UUID userId, String reason, Instant now) {
@@ -114,6 +123,14 @@ class Expense {
 
     LocalDate getDueDate() {
         return dueDate;
+    }
+
+    UUID getRecurringExpenseId() {
+        return recurringExpenseId;
+    }
+
+    LocalDate getRecurringPeriod() {
+        return recurringPeriod;
     }
 
     Instant getVoidedAt() {

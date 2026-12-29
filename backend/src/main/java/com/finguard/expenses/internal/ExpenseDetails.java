@@ -16,7 +16,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** An expense as entered. {@code payment} is only for a new expense that has already been paid. */
+/**
+ * An expense as entered. {@code payment} is only for a new expense that has already been paid. {@code recurring} is
+ * also only for a new one, because the link of a saved expense has its own request.
+ */
 record ExpenseDetails(
         @NotNull(message = "Choose a category.")
         UUID categoryId,
@@ -40,7 +43,11 @@ record ExpenseDetails(
 
         @Nullable
         @Valid
-        ExpensePaymentDetails payment) {
+        ExpensePaymentDetails payment,
+
+        @Nullable
+        @Valid
+        RecurringLink recurring) {
 
     record ExpensePaymentDetails(
             @NotNull(message = "Enter the payment date.")
@@ -90,9 +97,12 @@ record ExpenseDetails(
 
     String hash() {
         // The length shows where the description ends, because it can contain the separator.
-        return RequestHash.of(Stream.of(categoryId, vendorId, money(), expenseDate, dueDate, description.length(),
+        var content = Stream.of(categoryId, vendorId, money(), expenseDate, dueDate, description.length(),
                 description, payment == null ? null : payment.paidOn(), payment == null ? null : payment.method(),
-                payment == null ? null : payment.reference()).map(String::valueOf).collect(Collectors.joining("|")));
+                payment == null ? null : payment.reference()).map(String::valueOf).collect(Collectors.joining("|"));
+        // Only added when present, so the hashes saved before recurring expenses existed stay correct.
+        return RequestHash.of(recurring == null ? content
+                : content + "|" + recurring.recurringExpenseId() + "|" + recurring.period());
     }
 
     private static void checkNotLater(String field, LocalDate date, LocalDate today, String message) {
@@ -102,7 +112,7 @@ record ExpenseDetails(
         }
     }
 
-    private static @Nullable String blankToNull(@Nullable String text) {
+    static @Nullable String blankToNull(@Nullable String text) {
         return text == null || text.isBlank() ? null : text.strip();
     }
 }
