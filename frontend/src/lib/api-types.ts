@@ -1630,6 +1630,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/tds-deductions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TdsResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    organizationId: string;
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TdsDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TdsResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/invoices/{invoiceId}/void": {
         parameters: {
             query?: never;
@@ -2367,6 +2433,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/tds-deductions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    financialYear: number;
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TdsYear"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/tds-deductions/{deductionId}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    deductionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReverseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["TdsResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/states": {
         parameters: {
             query?: never;
@@ -2466,9 +2614,11 @@ export interface components {
             amount: string;
             /** Format: uuid */
             invoiceId: string;
+            tds: string | null;
         };
         Balance: {
             credited: string;
+            deducted: string;
             outstanding: string;
             overdue: boolean;
             received: string;
@@ -2647,6 +2797,12 @@ export interface components {
             /** Format: uuid */
             customerId: string;
             customerName: string;
+        };
+        CustomerTds: {
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            total: string;
         };
         Event: {
             action: string;
@@ -2845,6 +3001,7 @@ export interface components {
             taxTotals: components["schemas"]["TaxTotal"][];
             taxableTotal: string;
             total: string;
+            totalBeforeTax: string;
             /** Format: int64 */
             version: number;
             voided: components["schemas"]["VoidDetails"] | null;
@@ -2862,6 +3019,7 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "ISSUED" | "VOID";
             total: string;
+            totalBeforeTax: string;
         };
         IssueRequest: {
             total: string;
@@ -2977,6 +3135,7 @@ export interface components {
             /** Format: uuid */
             invoiceId: string;
             invoiceNumber: string;
+            tds: string | null;
         };
         Party: {
             address: string | null;
@@ -3128,6 +3287,37 @@ export interface components {
             amount: string;
             /** @enum {string} */
             taxType: "CGST" | "SGST" | "UTGST" | "IGST";
+        };
+        TdsDetails: {
+            amount: string;
+            /** Format: date */
+            deductedOn: string;
+        };
+        TdsResponse: {
+            amount: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: date */
+            deductedOn: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
+            /** Format: uuid */
+            paymentId: string | null;
+            reversal: components["schemas"]["Reversal"] | null;
+        };
+        TdsYear: {
+            customers: components["schemas"]["CustomerTds"][];
+            deductions: components["schemas"]["TdsResponse"][];
+            /** Format: date */
+            from: string;
+            hasMore: boolean;
+            /** Format: date */
+            to: string;
+            total: string;
         };
         UserResponse: {
             displayName: string;

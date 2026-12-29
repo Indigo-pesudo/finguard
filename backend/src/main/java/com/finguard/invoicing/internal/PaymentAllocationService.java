@@ -35,6 +35,11 @@ class PaymentAllocationService {
                 throw ApiException.invalidField(PaymentDetails.path(result.size(), "amount"),
                         "Only ₹" + balance.outstanding() + " is still owed on " + invoice.getInvoiceNumber() + ".");
             }
+            var left = new BigDecimal(balance.outstanding()).subtract(amount);
+            if (allocation.deducted().compareTo(left) > 0) {
+                throw ApiException.invalidField(PaymentDetails.path(result.size(), "tds"),
+                        "After this payment, only ₹" + left + " is still owed on " + invoice.getInvoiceNumber() + ".");
+            }
             result.add(new PaymentAllocation(organizationId, details.customerId(), invoice.getId(), amount));
         }
         return result;

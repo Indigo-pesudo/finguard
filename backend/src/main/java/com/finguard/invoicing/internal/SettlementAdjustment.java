@@ -31,6 +31,10 @@ class SettlementAdjustment {
     @JoinColumn(name = "credit_note_id")
     private CreditNote creditNote;
 
+    @OneToOne
+    @JoinColumn(name = "tds_deduction_id")
+    private TdsDeduction tdsDeduction;
+
     private BigDecimal amount;
 
     protected SettlementAdjustment() {
@@ -39,11 +43,22 @@ class SettlementAdjustment {
 
     SettlementAdjustment(CreditNote creditNote, UUID organizationId, UUID customerId, UUID invoiceId,
             BigDecimal amount) {
+        this("CREDIT_NOTE", organizationId, customerId, invoiceId, amount);
         this.creditNote = creditNote;
+    }
+
+    SettlementAdjustment(TdsDeduction tdsDeduction, UUID organizationId, UUID customerId, UUID invoiceId,
+            BigDecimal amount) {
+        this("TDS", organizationId, customerId, invoiceId, amount);
+        this.tdsDeduction = tdsDeduction;
+    }
+
+    private SettlementAdjustment(String kind, UUID organizationId, UUID customerId, UUID invoiceId,
+            BigDecimal amount) {
+        this.kind = kind;
         this.organizationId = organizationId;
         this.customerId = customerId;
         this.invoiceId = invoiceId;
-        this.kind = "CREDIT_NOTE";
         this.amount = amount;
     }
 }

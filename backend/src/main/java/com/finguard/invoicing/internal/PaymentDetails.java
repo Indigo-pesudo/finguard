@@ -40,8 +40,8 @@ record PaymentDetails(
         @Size(min = 1, max = 100, message = "Enter an amount for between 1 and 100 invoices.")
         List<@NotNull(message = "Fill in this invoice.") @Valid Allocation> allocations) {
 
-    private static final String AMOUNT = "\\d{1,12}(\\.\\d{1,2})?";
-    private static final String AMOUNT_MESSAGE = "Enter an amount with up to 2 decimals.";
+    static final String AMOUNT = "\\d{1,12}(\\.\\d{1,2})?";
+    static final String AMOUNT_MESSAGE = "Enter an amount with up to 2 decimals.";
 
     record Allocation(
             @NotNull(message = "Choose an invoice.")
@@ -49,10 +49,20 @@ record PaymentDetails(
 
             @NotNull(message = "Enter an amount.")
             @Pattern(regexp = AMOUNT, message = AMOUNT_MESSAGE)
-            String amount) {
+            String amount,
+
+            /** Tax that the customer deducted besides the amount. It is not part of the money received. */
+            @Nullable
+            @Pattern(regexp = AMOUNT, message = AMOUNT_MESSAGE)
+            String tds) {
 
         Allocation {
             amount = blankToNull(amount);
+            tds = blankToNull(tds);
+        }
+
+        BigDecimal deducted() {
+            return tds == null ? Money.ZERO : money(tds);
         }
     }
 
@@ -88,7 +98,9 @@ record PaymentDetails(
 
     /** The same for the same payment, however its numbers or invoices are written. */
     String hash() {
-        var split = allocations.stream().map(a -> a.invoiceId() + "=" + money(a.amount())).sorted()
+        var split = allocations.stream().map(a -> a.invoiceId() + "=" + money(a.amount())
+                        // Only when there is some, so forms sent before TDS existed still match.
+                        + (a.deducted().signum() == 0 ? "" : "+" + a.deducted())).sorted()
                 .collect(Collectors.joining(","));
         // The reference is last, because it is the only free text.
         var content = String.join("|", customerId.toString(), paidOn.toString(), money(amount).toString(),
@@ -105,7 +117,7 @@ record PaymentDetails(
         return "allocations[" + index + "]." + field;
     }
 
-    private static @Nullable String blankToNull(@Nullable String text) {
+    static @Nullable String blankToNull(@Nullable String text) {
         return text == null || text.isBlank() ? null : text.strip();
     }
 }

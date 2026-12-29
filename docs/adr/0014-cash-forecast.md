@@ -49,5 +49,6 @@ Section 11 of the architecture describes a 13-week cash forecast. This record co
 
 - A bill that is not linked to its recurring expense counts together with it.
 - New sales, seasons, loans, tax payments and withdrawals are missing. The page says so.
-- If a customer deducts TDS, less comes in than shown.
+- If a customer deducts TDS, less comes in than shown. TDS that is already recorded is
+  left out ([decision record 16](0016-tds.md)).
 - If the first recorded month was not a whole one, the usual spending can be too low until 7 months have been recorded.

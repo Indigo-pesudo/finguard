@@ -16,9 +16,9 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 
 **After the MVP, already planned:** Stage 1 anomaly detection, then Stage 2 cash-flow forecasting. They come later because both need reliable invoice, payment and expense data.
 
-**Extensions, in order of priority:** credit notes first, then debit notes, TDS, invoice-level discounts, PDF invoices, email, CSV import, budgets and expense approvals.
+**Extensions, in order of priority:** credit notes and TDS first, then debit notes, invoice-level discounts, PDF invoices, email, CSV import, budgets and expense approvals.
 
-**Known MVP limitation:** if a customer deducts TDS, FinGuard cannot record that part. The invoice stays partly paid and may appear overdue. Users must not enter TDS as cash received. The app and README will state this.
+**TDS:** tax that a customer deducts is recorded as entered, separately from cash. FinGuard does not calculate it ([decision record 16](adr/0016-tds.md)).
 
 **Out of scope:** double-entry accounting, bank integrations, GST filing, e-invoicing, AI assistants, multiple currencies. None is needed to answer "who owes me, what did I spend, and will I run short?"
 
@@ -40,6 +40,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 - Issue invoices: O, A
 - Void invoices, with a reason: O
 - Issue credit notes: O, A. Void them, with a reason: O
+- Record TDS that a customer deducted: O, A. Reverse it, with a reason: O
 
 *Payments and expenses*
 - View payments and expenses: O, A, V
@@ -177,14 +178,17 @@ The interface may preview totals, but the backend's calculation is always final.
 - `payments`: customer, date, cash amount, method, reference, idempotency key, request hash
 - `payment_allocations`: payment, invoice, customer, amount
 - `payment_reversals`: payment, reason, who, when
-- `invoice_balances` (a view): received, credited and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
+- `invoice_balances` (a view): received, deducted (TDS), credited and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
 
 **Credit notes** ([decision record 15](adr/0015-credit-notes.md))
 - `credit_note_sequences`: financial year, last number, last date
 - `credit_notes`: customer, invoice, number, date, reason, snapshots, totals, round-off, idempotency key, request hash, void details
 - `credit_note_lines`: invoice line, description, tax treatment, amount before tax, tax
 - `credit_note_line_taxes`: tax type, rate, tax amount
-- `settlement_adjustments`: invoice, customer, credit note, amount. TDS could be added here later
+- `settlement_adjustments`: invoice, customer, kind, credit note or TDS deduction, amount
+
+**TDS** ([decision record 16](adr/0016-tds.md))
+- `tds_deductions`: customer, invoice, date, amount, payment if entered with one, otherwise idempotency key and request hash, reversal details
 
 **Expenses and history**
 - `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
@@ -242,9 +246,10 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 - `invoice_sequences (organization_id, financial_year)`
 - `invoices (organization_id, invoice_number)`, ignoring drafts without a number
 - `invoices (organization_id, financial_year, sequence_number)`
-- `payments` and `credit_notes`: `(organization_id, idempotency_key)`
+- `payments`, `credit_notes` and `tds_deductions`: `(organization_id, idempotency_key)`
 - `credit_notes (organization_id, credit_note_number)` and `(organization_id, financial_year, sequence_number)`
-- `settlement_adjustments (credit_note_id)`, so a credit note settles an invoice once
+- `settlement_adjustments (credit_note_id)` and `(tds_deduction_id)`, so each settles an invoice once
+- `tds_deductions (payment_id, invoice_id)`
 - `payment_allocations (organization_id, payment_id, invoice_id)`
 - `anomaly_alerts (organization_id, fingerprint)`, so checking again never repeats an alert
 - `payment_reversals (organization_id, payment_id)`, so a payment is reversed at most once
@@ -277,7 +282,7 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 ### Invoice status
 **Stored:** `DRAFT` → `ISSUED` → `VOID`
 - Drafts can be edited or deleted. Issued invoices cannot be edited.
-- Only an Owner can void, with a reason. The invoice must have no active payments or credit notes. Its number and details remain.
+- Only an Owner can void, with a reason. The invoice must have no active payments, TDS or credit notes. Its number and details remain.
 - Voiding is a product feature, not a statement of what GST law permits. Many real corrections need a credit note.
 
 **Calculated, not stored:** unpaid, partly paid, paid, credited, overdue. A stored "overdue" would be wrong at midnight until something updated it.
@@ -305,7 +310,8 @@ If any step fails, everything rolls back, including the number. A second click f
 **Cash is separate from other settlement**
 - `payments.amount` always means cash actually received.
 - Outstanding = invoice total − active cash allocations − active settlement adjustments.
-- Credit notes are adjustments in their own table, never payments, so cash reports and forecasts stay correct ([decision record 15](adr/0015-credit-notes.md)). TDS could be added the same way.
+- Credit notes are adjustments in their own table, never payments, so cash reports and forecasts stay correct ([decision record 15](adr/0015-credit-notes.md)). TDS works the same way ([decision record 16](adr/0016-tds.md)).
+- TDS entered with a payment is reversed with it. TDS entered alone is reversed alone.
 - The view `invoice_balances` is the only place that adds these up.
 
 **Recording a payment, in one transaction**
@@ -579,7 +585,7 @@ Each alert stores its rule, evidence and comparison value. A unique fingerprint 
 **Limitations**
 - With under 3 complete months of history, variable estimates are omitted and this is stated.
 - It does not predict seasonality, one-off purchases, loans, owner withdrawals or tax payments unless entered as expenses.
-- Unrecorded TDS can make expected receipts too high.
+- TDS that customers have not deducted yet can make expected receipts too high.
 - It is a planning aid, not financial advice.
 
 ### Decision: medians and simple rules before advanced models
@@ -700,6 +706,7 @@ Each phase includes backend, screens, tests and any decision records.
 - **8. Anomaly detection:** *Done when* every rule has threshold tests and a clear explanation.
 - **9. Forecasting:** recurring schedules, cash balance, projection. *Done when* backtests run, double-counting tests pass and limited history is handled honestly.
 - **10. Credit notes:** the first major financial extension, with settlement adjustments. *Done when* credits match examples worked out by hand to the paisa, and credits and payments together can never exceed an invoice.
+- **11. TDS deducted by customers:** recorded with a payment or alone. *Done when* examples worked out by hand match to the paisa, cash, TDS and credits together never exceed an invoice, and cash totals leave TDS out.
 
 Phases run in order, except that expenses can be built any time after Phase 3. Forecasting depends on Phases 5 and 6.
 
@@ -708,7 +715,7 @@ Phases run in order, except that expenses can be built any time after Phase 3. F
 - **Data leaking between businesses:** layered checks and the two-business test suite.
 - **Incorrect money or tax:** one calculator, hand-checked examples, database constraints.
 - **Implied GST compliance:** visible limitations and no compliance claims.
-- **TDS shortfalls misread as late payment:** state the limitation beside balances and alerts.
+- **TDS shortfalls misread as late payment:** the invoice stays overdue until its TDS is recorded, and the app says so beside balances and alerts.
 - **Scope growth:** new ideas go to the extensions list until Phase 7 is finished.
 - **Outdated tutorials:** many target Spring Boot 3; use the Boot 4 documentation.
 - **Misleading forecasts:** show assumptions, uncertainty and missing data.
@@ -718,7 +725,7 @@ Phases run in order, except that expenses can be built any time after Phase 3. F
 ## 17. Decision record
 
 **Approved**
-1. TDS is excluded from the MVP; the settlement model stays extensible.
+1. TDS was excluded from the MVP. Phase 11 added it to the settlement model.
 2. Owners can add already-registered users.
 3. Voiding invoices and reversing payments are Owner-only, with reasons and audit records.
 4. Round-off is an optional business setting, off by default, with the amount stored.

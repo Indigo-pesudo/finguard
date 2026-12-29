@@ -36,16 +36,18 @@ class PaymentService {
 
     private final PaymentRepository payments;
     private final PaymentReversalRepository reversals;
+    private final TdsRepository tds;
     private final InvoiceRepository invoices;
     private final PaymentAllocationService allocation;
     private final ContactDirectory contacts;
     private final AuditLog audit;
     private final Clock clock;
 
-    PaymentService(PaymentRepository payments, PaymentReversalRepository reversals, InvoiceRepository invoices,
-            PaymentAllocationService allocation, ContactDirectory contacts, AuditLog audit, Clock clock) {
+    PaymentService(PaymentRepository payments, PaymentReversalRepository reversals, TdsRepository tds,
+            InvoiceRepository invoices, PaymentAllocationService allocation, ContactDirectory contacts, AuditLog audit, Clock clock) {
         this.payments = payments;
         this.reversals = reversals;
+        this.tds = tds;
         this.invoices = invoices;
         this.allocation = allocation;
         this.contacts = contacts;
@@ -82,13 +84,16 @@ class PaymentService {
         }
         var split = allocation.allocate(organizationId, details, locked);
         var payment = save(new Payment(organizationId, userId, idempotencyKey, details, split, clock.instant()));
+        details.allocations().stream().filter(a -> a.deducted().signum() > 0).forEach(a -> tds.saveAndFlush(
+                TdsDeduction.withPayment(organizationId, userId, payment, a.invoiceId(), a.deducted(),
+                        clock.instant())));
         var response = response(organizationId, payment);
         audit.record(organizationId, userId, "PAYMENT_RECORDED", RECORD_TYPE, payment.getId(),
                 Change.between(Map.of(), values(response)));
         return response;
     }
 
-    /** Always the whole payment. The invoices are owed again. */
+    /** Always the whole payment, with the TDS entered with it. The invoices are owed again. */
     @Transactional
     public PaymentResponse reverse(UUID organizationId, UUID userId, UUID paymentId, String reason) {
         var payment = find(organizationId, paymentId);
@@ -97,7 +102,9 @@ class PaymentService {
             throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_REVERSED",
                     "This payment has already been reversed. Reload the page to see it.");
         }
-        reversals.saveAndFlush(new PaymentReversal(organizationId, paymentId, reason, userId, clock.instant()));
+        var now = clock.instant();
+        reversals.saveAndFlush(new PaymentReversal(organizationId, paymentId, reason, userId, now));
+        tds.reverseWithPayment(organizationId, paymentId, userId, reason, now);
         var response = response(organizationId, payment);
         var values = values(response);
         values.put("reversalReason", reason);
@@ -148,10 +155,15 @@ class PaymentService {
                 .findByOrganizationIdAndPaymentIdIn(organizationId, found.stream().map(Payment::getId).toList())
                 .stream().collect(Collectors.toMap(PaymentReversal::getPaymentId,
                         r -> new Reversal(r.getReversedAt(), r.getReason())));
+        var deducted = tds
+                .findByOrganizationIdAndPaymentIdIn(organizationId, found.stream().map(Payment::getId).toList())
+                .stream().collect(Collectors.toMap(t -> List.of(t.getPaymentId(), t.getInvoiceId()),
+                        t -> t.getAmount().toString()));
         return found.stream().map(p -> new PaymentResponse(p.getId(), p.getCustomerId(), names.get(p.getCustomerId()),
                 p.getPaidOn(), p.getAmount().toString(), p.getMethod(), p.getReference(),
                 p.getAllocations().stream()
-                        .map(a -> new PaidInvoice(a.invoiceId(), numbers.get(a.invoiceId()), a.amount().toString()))
+                        .map(a -> new PaidInvoice(a.invoiceId(), numbers.get(a.invoiceId()), a.amount().toString(),
+                                deducted.get(List.of(p.getId(), a.invoiceId()))))
                         .sorted(Comparator.comparing(PaidInvoice::invoiceNumber)).toList(),
                 reversed.get(p.getId()))).toList();
     }
@@ -163,7 +175,8 @@ class PaymentService {
         values.put("paidOn", payment.paidOn().toString());
         values.put("method", payment.method().name());
         values.put("reference", payment.reference());
-        values.put("paidInvoices", payment.invoices().stream().map(i -> i.invoiceNumber() + ": ₹" + i.amount())
+        values.put("paidInvoices", payment.invoices().stream().map(i -> i.invoiceNumber() + ": ₹" + i.amount()
+                        + (i.tds() == null ? "" : " and ₹" + i.tds() + " TDS"))
                 .collect(Collectors.joining("\n")));
         return values;
     }
