@@ -74,7 +74,7 @@ Browser (React) → `/api` → Spring Boot → PostgreSQL
 - `invoicing`: invoices, tax calculation, numbering, payments
 - `expenses`: expenses and categories
 - `reporting`: read-only dashboard and report queries, in plain SQL on the tables of other modules ([decision record 10](adr/0010-dashboard-and-reports.md))
-- `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), and forecasts later
+- `insights`: anomaly rules ([decision record 12](adr/0012-anomaly-alerts.md)), cash balances, and forecasts later
 - `audit`: append-only change history
 - `shared`: money rounding, errors, clock; kept very small
 
@@ -180,7 +180,8 @@ The interface may preview totals, but the backend's calculation is always final.
 
 **Expenses and history**
 - `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
-- `expenses`: vendor, category, amount, expense date, due date, version, void details
+- `expenses`: vendor, category, amount, expense date, due date, version, void details, and the recurring expense and month it is the bill of
+- `recurring_expenses`: vendor, category, expected amount, frequency, first due date, last day, version ([decision record 13](adr/0013-recurring-expenses-and-cash-balances.md))
 - `expense_payments`: expense, amount, paid date, method, reference, who recorded it, and reversal details (when, who, reason)
 - `audit_events`: who, when, action, record, before/after summary
 
@@ -188,7 +189,10 @@ The interface may preview totals, but the backend's calculation is always final.
 - `alert_settings`: one row per business with its thresholds, their version and the last check
 - `anomaly_alerts`: rule, fingerprint, record, evidence, status, and who dismissed it ([decision record 12](adr/0012-anomaly-alerts.md))
 
-**Added later:** `cash_balance_snapshots`, `recurring_expenses`, and `settlement_adjustments` for TDS and credit notes.
+**Forecasting**
+- `cash_balance_snapshots`: date, amount, who entered it and when. Never changed ([decision record 13](adr/0013-recurring-expenses-and-cash-balances.md))
+
+**Added later:** `settlement_adjustments` for TDS and credit notes.
 
 **Relationships:** users and businesses are many-to-many through memberships. An invoice has many lines, and each line has many tax rows. Payments and invoices are many-to-many through allocations. An expense can have several expense payments over time, but only one active.
 
@@ -196,12 +200,13 @@ The interface may preview totals, but the backend's calculation is always final.
 
 PostgreSQL only allows a foreign key to target columns covered by a matching primary key or unique constraint. The constraints on parent tables must therefore exist first.
 
-*Business-level links* need `UNIQUE (organization_id, id)` on each parent: `contacts`, `tax_rates`, `invoices`, `invoice_lines`, `payments`, `expense_categories` and `expenses`. They protect:
+*Business-level links* need `UNIQUE (organization_id, id)` on each parent: `contacts`, `tax_rates`, `invoices`, `invoice_lines`, `payments`, `expense_categories`, `expenses` and `recurring_expenses`. They protect:
 - invoice and payment → customer
 - line → invoice, and line tax → line
 - component → rate
 - payment reversal → payment
-- expense → vendor and category
+- expense → vendor, category and recurring expense
+- recurring expense → vendor and category
 - expense payment → expense
 
 *Customer-level links* need an additional constraint on both `payments` and `invoices`, because `UNIQUE (organization_id, id)` does not match a three-column target:
@@ -236,6 +241,7 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 - `anomaly_alerts (organization_id, fingerprint)`, so checking again never repeats an alert
 - `payment_reversals (organization_id, payment_id)`, so a payment is reversed at most once
 - `expense_payments (organization_id, expense_id)` where not reversed, so an expense has at most one active payment
+- `expenses (recurring_expense_id, recurring_period)` where not void, so a month has at most one bill
 - `invoices` and `payments`: `(organization_id, customer_id, id)`, as foreign-key targets
 
 **Check constraints**
@@ -330,7 +336,7 @@ If any step fails, everything rolls back, including the number. A second click f
 - Every expense has an expense date and a due date, which defaults to the expense date. "Overdue" is calculated from it.
 - Marking it paid adds one `expense_payments` row for the **full amount**. Partial expense payments are outside the MVP.
 - Recording an already-paid expense creates the expense and its payment in one transaction.
-- Unpaid expenses can be edited; the audit event keeps the before and after values. Paid expenses cannot be edited.
+- Unpaid expenses can be edited; the audit event keeps the before and after values. Paid expenses cannot be edited, but the recurring expense they belong to can be changed.
 - Actions lock the expense, so marking paid, editing, reopening and voiding cannot conflict.
 
 **Reopening a paid expense (Owner only)**

@@ -26,7 +26,8 @@ Section 7 of the architecture describes paying, reopening and voiding expenses. 
 - An archived category or vendor stays on the expenses that have it, but cannot be chosen again.
 
 **Protection in the database**
-- A paid or void expense cannot be changed.
+- A paid or void expense cannot be changed. [Decision record 13](0013-recurring-expenses-and-cash-balances.md) added one
+  exception: the recurring expense that a paid one belongs to.
 - A payment must be the full amount of its expense. It can be reversed once, and never changed or deleted.
 
 ## Alternatives
@@ -36,6 +37,6 @@ Section 7 of the architecture describes paying, reopening and voiding expenses. 
 
 ## Limits
 
-- Part payments, vendor refunds, uploaded bills and repeating expenses are not supported.
+- Part payments, vendor refunds and uploaded bills are not supported.
 - The status rule exists twice: in `ExpenseResponse` for one expense and in `ExpenseRepository` for lists.
   A test checks that they agree.

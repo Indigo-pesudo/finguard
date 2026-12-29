@@ -13,7 +13,7 @@ be used with real financial data.
 
 - **Invoices** with GST, that never change once issued, and that you can print or save as a PDF
 - **Payments** that can cover several invoices, and are reversed instead of deleted
-- **Expenses** by category, with their due dates
+- **Expenses** by category, with their due dates, and a list of those that come back, such as rent
 - **A dashboard** of what came in, what went out and what is still owed
 - **Alerts** about unusual expenses, late customers and possible duplicates, each with its reason
 - **Several businesses**, with Owner, Accountant and Viewer roles, and a log of who changed what
@@ -61,6 +61,7 @@ The demo has its own database, separate from the one for development.
 - **No password reset or email verification.** Someone who forgets their password cannot get back in.
 - **No TDS.** If a customer deducts tax before paying, the invoice stays partly paid.
 - **No credit notes, input tax credit, vendor refunds, part payments of expenses or bill uploads.**
+- **No cash forecast yet.** You can enter cash balances and recurring expenses, but nothing is calculated from them.
 - **No profit figure, charts or exports.** The dashboard shows cash movement, not profit.
 - **Not ready for the internet.** The demo has no HTTPS. Hosting it needs its own review.
 
@@ -145,7 +146,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Each run creates six accounts, and one address can create 20 in 15 minutes. After more than that, delete the demo's data.
+Each run creates seven accounts, and one address can create 20 in 15 minutes. After more than that, delete the demo's data.
 
 ## Database changes
 
@@ -177,7 +178,7 @@ See [the decision record](docs/adr/0003-login-and-sessions.md) for the reasons.
 A user can belong to several businesses, with a different role in each.
 
 - **Owner:** can do everything, including voiding invoices, reversing payments, reopening and voiding expenses, business details, tax rates, members and the activity log
-- **Accountant:** manages contacts and expense categories, drafts and issues invoices, and records payments and expenses
+- **Accountant:** manages contacts, expense categories and recurring expenses, drafts and issues invoices, and records payments, expenses and cash balances
 - **Viewer:** can only look
 
 See [the decision record](docs/adr/0004-business-access-and-audit.md) for the reasons.
@@ -205,6 +206,10 @@ partly paid. Never enter TDS as money received.
 **Expenses** can be edited only while unpaid. To correct a paid one, an Owner reopens it; the old payment stays in its
 history. Amounts include GST, and FinGuard does not calculate input tax credit. See
 [the decision record](docs/adr/0009-expenses.md).
+
+**Recurring expenses are only a plan.** An expense can be the bill for one month, and a month has one bill. This link is
+the only thing that can change on a paid expense. See
+[the decision record](docs/adr/0013-recurring-expenses-and-cash-balances.md).
 
 **Reports only read.** Money in and out uses the payment date, and spending uses the expense date. Reversed payments and
 void records do not count. See [the decision record](docs/adr/0010-dashboard-and-reports.md).
