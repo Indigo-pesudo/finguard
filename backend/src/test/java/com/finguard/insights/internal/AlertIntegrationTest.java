@@ -361,7 +361,7 @@ class AlertIntegrationTest {
 
     static class ChosenClock extends Clock {
 
-        private volatile Instant now = NOON;
+        volatile Instant now = NOON;
 
         @Override
         public Instant instant() {

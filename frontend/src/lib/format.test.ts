@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { formatDate, todayInIndia } from '@/lib/dates'
+import { formatDate, formatMonth, monthsAround, todayInIndia } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
 afterEach(() => vi.useRealTimers())
@@ -19,4 +19,11 @@ test('today changes at midnight in India', () => {
   vi.setSystemTime('2026-12-26T18:30:00Z')
   expect(todayInIndia()).toBe('2026-12-27')
   expect(formatDate('2026-12-27')).toBe('27 Dec 2026')
+})
+
+test('months go from a year ago to 3 months ahead, also across new year', () => {
+  const months = monthsAround('2026-12-29')
+  expect(months).toHaveLength(16)
+  expect([months[0], months[12], months[15]]).toEqual(['2025-12-01', '2026-12-01', '2027-03-01'])
+  expect(formatMonth('2026-12-01')).toBe('Dec 2026')
 })

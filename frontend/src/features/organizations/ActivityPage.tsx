@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
+import { frequencyLabels } from '@/features/expenses/labels'
 import { useAuditEvents, useStates } from '@/features/organizations/api'
 import { actionLabels, fieldLabels, gstStatusLabels, roleLabels, treatmentLabels } from '@/features/organizations/labels'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { methodLabels } from '@/features/payments/labels'
-import { formatDate, formatMoment } from '@/lib/dates'
+import { formatDate, formatMoment, formatMonth } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 
 const yesNo = { true: 'yes', false: 'no' }
@@ -17,9 +18,10 @@ const valueLabels: Record<string, Record<string, string>> = {
   vendor: yesNo,
   treatment: treatmentLabels,
   method: methodLabels,
+  frequency: frequencyLabels,
 }
-const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate', 'paidOn', 'expenseDate']
-const moneyFields = ['roundOffAmount', 'total', 'amount', 'expenseAmount', 'increaseMinAmount']
+const dateFields = ['effectiveFrom', 'effectiveTo', 'invoiceDate', 'dueDate', 'paidOn', 'expenseDate', 'firstDueOn', 'endsOn', 'balanceOn']
+const moneyFields = ['roundOffAmount', 'total', 'amount', 'expenseAmount', 'increaseMinAmount', 'cashBalance']
 
 export function ActivityPage() {
   const business = useCurrentBusiness()
@@ -31,6 +33,7 @@ export function ActivityPage() {
     if (value === null || value === undefined) return 'none'
     const text = String(value)
     if (dateFields.includes(field)) return formatDate(text)
+    if (field === 'recurringPeriod') return formatMonth(text)
     if (moneyFields.includes(field)) return formatMoney(text)
     if (field === 'stateCode' || field === 'placeOfSupply') return states.data?.find((state) => state.code === text)?.name ?? text
     return valueLabels[field]?.[text] ?? text

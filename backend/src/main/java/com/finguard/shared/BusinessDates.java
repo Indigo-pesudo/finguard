@@ -12,6 +12,9 @@ public final class BusinessDates {
     private static final int FIRST_YEAR = 2000;
     private static final int LAST_YEAR = 2099;
 
+    /** The last date that {@link #check} accepts. */
+    public static final LocalDate LAST_DAY = LocalDate.of(LAST_YEAR, 12, 31);
+
     private BusinessDates() {
     }
 

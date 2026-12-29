@@ -6,14 +6,17 @@ import com.finguard.contacts.ContactDirectory;
 import com.finguard.contacts.ContactDirectory.ContactSummary;
 import com.finguard.expenses.internal.ExpenseDetails.ExpensePaymentDetails;
 import com.finguard.expenses.internal.ExpenseResponse.ExpensePage;
+import com.finguard.expenses.internal.ExpenseResponse.ExpenseRecurring;
 import com.finguard.shared.ApiException;
 import com.finguard.shared.BusinessDates;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -23,7 +26,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Each change locks the expense first and then its category, and is saved together with its audit event. */
+/**
+ * Each change locks the expense first, then its recurring expense and then its category, and is saved together with
+ * its audit event.
+ */
 @Service
 class ExpenseService {
 
@@ -33,15 +39,18 @@ class ExpenseService {
     private final ExpenseRepository expenses;
     private final ExpensePaymentRepository payments;
     private final ExpenseCategoryRepository categories;
+    private final RecurringExpenseRepository recurring;
     private final ContactDirectory contacts;
     private final AuditLog audit;
     private final Clock clock;
 
     ExpenseService(ExpenseRepository expenses, ExpensePaymentRepository payments,
-            ExpenseCategoryRepository categories, ContactDirectory contacts, AuditLog audit, Clock clock) {
+            ExpenseCategoryRepository categories, RecurringExpenseRepository recurring, ContactDirectory contacts,
+            AuditLog audit, Clock clock) {
         this.expenses = expenses;
         this.payments = payments;
         this.categories = categories;
+        this.recurring = recurring;
         this.contacts = contacts;
         this.audit = audit;
         this.clock = clock;
@@ -64,6 +73,7 @@ class ExpenseService {
     @Transactional
     public ExpenseResponse record(UUID organizationId, UUID userId, UUID idempotencyKey, ExpenseDetails details) {
         details.check(today());
+        var schedule = details.recurring() == null ? null : lockRecurring(organizationId, details.recurring());
         var category = lockCategory(organizationId, details.categoryId());
         // Looked up only now: a request sent twice at once has waited here for the first one to finish.
         var earlier = expenses.findByOrganizationIdAndIdempotencyKey(organizationId, idempotencyKey);
@@ -75,7 +85,11 @@ class ExpenseService {
         }
         checkCategory(category);
         checkVendor(organizationId, details.vendorId());
-        var expense = save(new Expense(organizationId, userId, idempotencyKey, details, category, clock.instant()));
+        var expense = new Expense(organizationId, userId, idempotencyKey, details, category, clock.instant());
+        if (schedule != null) {
+            applyLink(organizationId, expense, schedule, details.recurring());
+        }
+        save(expense);
         if (details.payment() != null) {
             pay(organizationId, userId, expense, details.payment());
         }
@@ -97,7 +111,10 @@ class ExpenseService {
         if (details.payment() != null) {
             throw ApiException.invalidField("payment", "Save the expense first, and then mark it as paid.");
         }
-        var expense = lock(organizationId, expenseId, expectedVersion, ExpenseStatus.UNPAID,
+        if (details.recurring() != null) {
+            throw ApiException.invalidField("recurring", "Save the expense first, and then change what it belongs to.");
+        }
+        var expense = lock(organizationId, expenseId, expectedVersion, Set.of(ExpenseStatus.UNPAID),
                 "Only an unpaid expense can be changed. Reload the page to see its status.");
         var before = values(response(organizationId, expense));
         var category = lockCategory(organizationId, details.categoryId());
@@ -120,11 +137,33 @@ class ExpenseService {
         return response(organizationId, expense);
     }
 
+    /** Changes only which recurring expense this is the bill of, so a paid expense can be linked too. */
+    @Transactional
+    public ExpenseResponse link(UUID organizationId, UUID userId, UUID expenseId, long expectedVersion,
+            @Nullable RecurringLink link) {
+        var expense = lock(organizationId, expenseId, expectedVersion,
+                Set.of(ExpenseStatus.UNPAID, ExpenseStatus.PAID), "A void expense cannot be changed.");
+        var before = values(response(organizationId, expense));
+        if (link == null) {
+            expense.setRecurring(null, null);
+        } else {
+            applyLink(organizationId, expense, lockRecurring(organizationId, link), link);
+        }
+        var changes = Change.between(before, values(response(organizationId, expense)));
+        if (!changes.isEmpty()) {
+            expense.touch(clock.instant());
+            expenses.flush();
+            changes.putIfAbsent("description", new Change(expense.getDescription(), expense.getDescription()));
+            audit.record(organizationId, userId, "EXPENSE_LINK_CHANGED", RECORD_TYPE, expenseId, changes);
+        }
+        return response(organizationId, expense);
+    }
+
     /** Always the full amount. */
     @Transactional
     public ExpenseResponse markPaid(UUID organizationId, UUID userId, UUID expenseId, MarkPaidRequest request) {
         request.payment().check(today());
-        var expense = lock(organizationId, expenseId, request.version(), ExpenseStatus.UNPAID,
+        var expense = lock(organizationId, expenseId, request.version(), Set.of(ExpenseStatus.UNPAID),
                 "This expense is already paid or void. Reload the page to see its status.");
         pay(organizationId, userId, expense, request.payment());
         expense.touch(clock.instant());
@@ -139,7 +178,7 @@ class ExpenseService {
     /** The payment was recorded wrongly or failed. It stays in the history, and the expense is unpaid again. */
     @Transactional
     public ExpenseResponse reopen(UUID organizationId, UUID userId, UUID expenseId, CorrectionRequest request) {
-        var expense = lock(organizationId, expenseId, request.version(), ExpenseStatus.PAID,
+        var expense = lock(organizationId, expenseId, request.version(), Set.of(ExpenseStatus.PAID),
                 "Only a paid expense can be reopened. Reload the page to see its status.");
         var payment = paymentsOf(organizationId, List.of(expense)).stream().filter(ExpensePayment::isActive)
                 .findFirst().orElseThrow();
@@ -159,7 +198,7 @@ class ExpenseService {
     /** Final. A paid expense must be reopened first, so both steps are in the history. */
     @Transactional
     public ExpenseResponse voidExpense(UUID organizationId, UUID userId, UUID expenseId, CorrectionRequest request) {
-        var expense = lock(organizationId, expenseId, request.version(), ExpenseStatus.UNPAID,
+        var expense = lock(organizationId, expenseId, request.version(), Set.of(ExpenseStatus.UNPAID),
                 "Only an unpaid expense can be voided. If it is paid, reopen it first.");
         expense.voidExpense(userId, request.reason(), clock.instant());
         expenses.flush();
@@ -175,10 +214,10 @@ class ExpenseService {
         payments.saveAndFlush(new ExpensePayment(organizationId, expense, details, userId, clock.instant()));
     }
 
-    private Expense lock(UUID organizationId, UUID expenseId, long expectedVersion, ExpenseStatus expected,
+    private Expense lock(UUID organizationId, UUID expenseId, long expectedVersion, Set<ExpenseStatus> expected,
             String wrongStatus) {
         var expense = expenses.findAndLock(organizationId, expenseId).orElseThrow(ExpenseService::notFound);
-        if (ExpenseResponse.status(expense, paymentsOf(organizationId, List.of(expense))) != expected) {
+        if (!expected.contains(ExpenseResponse.status(expense, paymentsOf(organizationId, List.of(expense))))) {
             throw new ApiException(HttpStatus.CONFLICT, "EXPENSE_STATUS_CHANGED", wrongStatus);
         }
         if (expense.getVersion() != expectedVersion) {
@@ -187,18 +226,42 @@ class ExpenseService {
         return expense;
     }
 
-    private ExpenseCategory lockCategory(UUID organizationId, UUID categoryId) {
+    private RecurringExpense lockRecurring(UUID organizationId, RecurringLink link) {
+        return recurring.findAndLock(organizationId, link.recurringExpenseId()).orElseThrow(() ->
+                ApiException.invalidField("recurring.recurringExpenseId", "Choose a recurring expense from the list."));
+    }
+
+    /** The recurring expense must be locked, so that no other bill can take the same month meanwhile. */
+    private void applyLink(UUID organizationId, Expense expense, RecurringExpense schedule, RecurringLink link) {
+        var period = link.period() == null ? expense.getDueDate().withDayOfMonth(1) : link.period();
+        BusinessDates.check("recurring.period", period);
+        var bill = expenses.findBill(organizationId, schedule.getId(), period);
+        if (bill.isPresent() && bill.get() == expense) {
+            return;
+        }
+        if (bill.isPresent()) {
+            throw ApiException.invalidField("recurring.period",
+                    "Another expense is already the bill for this month. Choose another month.");
+        }
+        if (!schedule.canHaveBillFor(YearMonth.from(period))) {
+            throw ApiException.invalidField("recurring.period",
+                    "The recurring expense is not due in this month. Choose another month.");
+        }
+        expense.setRecurring(schedule.getId(), period);
+    }
+
+    ExpenseCategory lockCategory(UUID organizationId, UUID categoryId) {
         return categories.findAndLock(organizationId, categoryId)
                 .orElseThrow(() -> ApiException.invalidField("categoryId", "Choose a category from the list."));
     }
 
-    private static void checkCategory(ExpenseCategory category) {
+    static void checkCategory(ExpenseCategory category) {
         if (category.isArchived()) {
             throw ApiException.invalidField("categoryId", "This category is archived. Restore it, or choose another.");
         }
     }
 
-    private void checkVendor(UUID organizationId, @Nullable UUID vendorId) {
+    void checkVendor(UUID organizationId, @Nullable UUID vendorId) {
         if (vendorId == null) {
             return;
         }
@@ -244,14 +307,20 @@ class ExpenseService {
         return responses(organizationId, List.of(expense)).getFirst();
     }
 
-    private List<ExpenseResponse> responses(UUID organizationId, List<Expense> found) {
+    List<ExpenseResponse> responses(UUID organizationId, List<Expense> found) {
         var paid = paymentsOf(organizationId, found).stream()
                 .collect(Collectors.groupingBy(ExpensePayment::getExpenseId));
         var vendorIds = found.stream().map(Expense::getVendorId).filter(Objects::nonNull).distinct().toList();
         var names = contacts.find(organizationId, vendorIds).stream()
                 .collect(Collectors.toMap(ContactSummary::id, ContactSummary::name));
+        var recurringIds = found.stream().map(Expense::getRecurringExpenseId).filter(Objects::nonNull).distinct()
+                .toList();
+        var schedules = recurring.findByOrganizationIdAndIdIn(organizationId, recurringIds).stream()
+                .collect(Collectors.toMap(RecurringExpense::getId, RecurringExpense::getDescription));
         return found.stream().map(e -> ExpenseResponse.from(e, e.getVendorId() == null ? null
-                : names.get(e.getVendorId()), paid.getOrDefault(e.getId(), List.of()), today())).toList();
+                : names.get(e.getVendorId()), paid.getOrDefault(e.getId(), List.of()),
+                e.getRecurringExpenseId() == null ? null : new ExpenseRecurring(e.getRecurringExpenseId(),
+                        schedules.get(e.getRecurringExpenseId()), e.getRecurringPeriod()), today())).toList();
     }
 
     /** As recorded in the audit log. */
@@ -263,6 +332,9 @@ class ExpenseService {
         values.put("expenseAmount", expense.amount());
         values.put("expenseDate", expense.expenseDate().toString());
         values.put("dueDate", expense.dueDate().toString());
+        var link = expense.recurring();
+        values.put("recurringExpense", link == null ? null : link.description());
+        values.put("recurringPeriod", link == null ? null : link.period().toString());
         return values;
     }
 

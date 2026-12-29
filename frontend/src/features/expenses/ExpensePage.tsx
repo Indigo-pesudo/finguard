@@ -7,18 +7,22 @@ import { Button } from '@/components/ui/button'
 import {
   useCorrectExpense,
   useExpense,
+  useLinkExpense,
   useMarkPaid,
+  useRecurringExpenses,
   useUpdateExpense,
   type Correction,
   type Expense,
+  type RecurringLink,
 } from '@/features/expenses/api'
 import { ExpenseForm } from '@/features/expenses/ExpenseForm'
 import { expenseLabel } from '@/features/expenses/labels'
+import { RecurringFields } from '@/features/expenses/RecurringFields'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { paidValues } from '@/features/payments/api'
 import { methodLabels } from '@/features/payments/labels'
 import { PaidFields } from '@/features/payments/PaidFields'
-import { formatDate, formatMoment } from '@/lib/dates'
+import { formatDate, formatMoment, formatMonth } from '@/lib/dates'
 import { formErrors } from '@/lib/formErrors'
 import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -27,10 +31,11 @@ export function ExpensePage() {
   const business = useCurrentBusiness()
   const { expenseId = '' } = useParams()
   const expense = useExpense(business.id, expenseId)
-  const [open, setOpen] = useState<'edit' | 'pay' | Correction>()
+  const [open, setOpen] = useState<'edit' | 'pay' | 'link' | Correction>()
   if (!expense.data) return <QueryStatus error={expense.error} onRetry={() => expense.refetch()} />
   const { status, voided } = expense.data
-  const canEdit = business.role !== 'VIEWER' && status === 'UNPAID'
+  const canLink = business.role !== 'VIEWER' && status !== 'VOID'
+  const canEdit = canLink && status === 'UNPAID'
   const isOwner = business.role === 'OWNER'
   const props = { businessId: business.id, expense: expense.data, onDone: () => setOpen(undefined) }
   return (
@@ -44,7 +49,7 @@ export function ExpensePage() {
           <strong>Void</strong> since {formatMoment(voided.voidedAt)}. Reason: {voided.reason}
         </p>
       )}
-      <Facts expense={expense.data} />
+      <Facts businessId={business.id} expense={expense.data} />
       {expense.data.payments.length > 0 && <PaymentHistory payments={expense.data.payments} />}
       {!open && (
         <div className="mt-8 flex flex-wrap gap-3">
@@ -57,6 +62,11 @@ export function ExpensePage() {
                 Edit
               </Button>
             </>
+          )}
+          {canLink && (
+            <Button size="lg" variant="outline" onClick={() => setOpen('link')}>
+              Recurring expense
+            </Button>
           )}
           {isOwner && status === 'UNPAID' && (
             <Button size="lg" variant="destructive" onClick={() => setOpen('void')}>
@@ -74,6 +84,7 @@ export function ExpensePage() {
         <section className="mt-8">
           {open === 'edit' && <EditExpense {...props} />}
           {open === 'pay' && <MarkPaid {...props} />}
+          {open === 'link' && <LinkExpense {...props} />}
           {(open === 'reopen' || open === 'void') && <CorrectExpense {...props} action={open} />}
           <Button variant="ghost" className="mt-3" onClick={() => setOpen(undefined)}>
             Cancel
@@ -84,7 +95,7 @@ export function ExpensePage() {
   )
 }
 
-function Facts({ expense }: { expense: Expense }) {
+function Facts({ businessId, expense }: { businessId: string; expense: Expense }) {
   const facts = [
     ['Amount', formatMoney(expense.amount)],
     ['Status', expenseLabel(expense)],
@@ -101,6 +112,20 @@ function Facts({ expense }: { expense: Expense }) {
           <dd className="font-medium break-words">{value}</dd>
         </div>
       ))}
+      {expense.recurring && (
+        <div className="min-w-0">
+          <dt className="text-muted-foreground">Recurring expense</dt>
+          <dd className="font-medium break-words">
+            <Link
+              to={`/businesses/${businessId}/expenses/recurring/${expense.recurring.recurringExpenseId}`}
+              className="underline"
+            >
+              {expense.recurring.description}
+            </Link>
+            , {formatMonth(expense.recurring.period)}
+          </dd>
+        </div>
+      )}
     </dl>
   )
 }
@@ -146,6 +171,51 @@ function EditExpense({ businessId, expense, onDone }: ActionProps) {
         error={update.error}
         onSubmit={(details) => update.mutate({ version: original.version, details }, { onSuccess: onDone })}
       />
+    </>
+  )
+}
+
+function LinkExpense({ businessId, expense, onDone }: ActionProps) {
+  const [original] = useState(expense)
+  const saved = original.recurring
+    ? { recurringExpenseId: original.recurring.recurringExpenseId, period: original.recurring.period }
+    : undefined
+  const [recurring, setRecurring] = useState<RecurringLink | null>(saved ?? null)
+  const schedules = useRecurringExpenses(businessId)
+  const link = useLinkExpense(businessId)
+  const { form, fields } = formErrors(link.error)
+  return (
+    <>
+      <h2 className="mb-1 text-lg font-semibold">Recurring expense</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        This only says what the expense belongs to. Its amount, dates and payments stay the same.
+      </p>
+      {schedules.data?.length === 0 ? (
+        <p className="text-sm">
+          There are none yet.{' '}
+          <Link to={`/businesses/${businessId}/expenses/recurring/new`} className="underline">
+            Add a recurring expense
+          </Link>
+        </p>
+      ) : (
+        <SubmitForm
+          className="max-w-2xl"
+          submitLabel="Save"
+          pending={link.isPending}
+          error={form}
+          onSubmit={() =>
+            link.mutate({ id: original.id, version: original.version, recurring }, { onSuccess: onDone })
+          }
+        >
+          <RecurringFields
+            businessId={businessId}
+            saved={saved}
+            value={recurring}
+            errors={fields}
+            onChange={setRecurring}
+          />
+        </SubmitForm>
+      )}
     </>
   )
 }
