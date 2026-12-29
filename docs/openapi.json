@@ -529,7 +529,7 @@
           },
           "lines" : {
             "items" : {
-              "$ref" : "#/components/schemas/Line"
+              "$ref" : "#/components/schemas/CreditedPart"
             },
             "maxItems" : 100,
             "minItems" : 1,
@@ -663,6 +663,20 @@
           }
         },
         "required" : [ "amount", "description", "hsnSac", "lineNumber", "taxRateName", "taxTreatment", "taxes", "total" ],
+        "type" : "object"
+      },
+      "CreditedPart" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "\\d{1,12}(\\.\\d{1,2})?",
+            "type" : "string"
+          },
+          "lineNumber" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "lineNumber" ],
         "type" : "object"
       },
       "CustomerAging" : {

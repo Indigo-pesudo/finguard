@@ -28,12 +28,15 @@ record CreditNoteDetails(
 
         @NotNull(message = "Enter an amount for at least one line.")
         @Size(min = 1, max = 100, message = "Enter an amount for at least one line.")
-        List<@NotNull(message = "Fill in this line.") @Valid Line> lines,
+        List<@NotNull(message = "Fill in this line.") @Valid CreditedPart> lines,
 
         @Nullable String total) {
 
-    /** {@code lineNumber} counts the lines of the invoice from 1. {@code amount} is before tax. */
-    record Line(
+    /**
+     * {@code lineNumber} counts the lines of the invoice from 1. {@code amount} is before tax. Its name must differ from
+     * InvoiceDetails.Line, because the API description uses names without the class around them.
+     */
+    record CreditedPart(
             @NotNull(message = "Choose a line.")
             Integer lineNumber,
 
@@ -41,7 +44,7 @@ record CreditNoteDetails(
             @Pattern(regexp = "\\d{1,12}(\\.\\d{1,2})?", message = "Enter an amount with up to 2 decimals.")
             String amount) {
 
-        Line {
+        CreditedPart {
             amount = amount == null || amount.isBlank() ? null : amount.strip();
         }
     }

@@ -2592,7 +2592,7 @@ export interface components {
         CreditNoteDetails: {
             /** Format: date */
             creditDate: string;
-            lines: components["schemas"]["Line"][];
+            lines: components["schemas"]["CreditedPart"][];
             reason: string;
             total: string | null;
         };
@@ -2636,6 +2636,11 @@ export interface components {
             taxTreatment: "TAXABLE" | "NIL_RATED" | "EXEMPT" | null;
             taxes: components["schemas"]["LineTax"][];
             total: string;
+        };
+        CreditedPart: {
+            amount: string;
+            /** Format: int32 */
+            lineNumber: number;
         };
         CustomerAging: {
             amounts: components["schemas"]["AgingAmounts"];
