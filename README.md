@@ -3,7 +3,7 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses, explainable alerts and a cash forecast.
 
-> **Status: MVP complete.** Alerts, a cash forecast and credit notes were added after it. FinGuard is not hosted anywhere: you run it on
+> **Status: MVP complete.** Alerts, a cash forecast, credit notes and TDS were added after it. FinGuard is not hosted anywhere: you run it on
 > your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
@@ -14,6 +14,7 @@ be used with real financial data.
 - **Invoices** with GST, that never change once issued, and that you can print or save as a PDF
 - **Credit notes** for returned goods or a wrong price, which lower what is owed without changing the invoice
 - **Payments** that can cover several invoices, and are reversed instead of deleted
+- **TDS** that a customer deducted before paying, kept apart from the money received
 - **Expenses** by category, with their due dates, and a list of those that come back, such as rent
 - **A dashboard** of what came in, what went out and what is still owed
 - **Alerts** about unusual expenses, late customers and possible duplicates, each with its reason
@@ -49,6 +50,7 @@ Only your own computer can reach it.
 9. **Alerts:** record the same expense twice for one vendor, then choose **Check now**.
 10. **Forecast:** enter a **Cash balance**, then add a recurring expense under **Expenses** and see it in the weeks.
 11. **Credit note:** on an invoice that is still owed, choose **Issue a credit note**, check the amounts and issue it.
+12. **TDS:** record a payment and enter what the customer deducted. **Payments** > **TDS by year** has the totals.
 
 To see the roles, create a second account in a private window and add its email under **Members**.
 
@@ -63,7 +65,7 @@ The demo has its own database, separate from the one for development.
 
 - **Not for real financial data.** FinGuard is not GST-compliant accounting software, and there are no backups.
 - **No password reset or email verification.** Someone who forgets their password cannot get back in.
-- **No TDS.** If a customer deducts tax before paying, the invoice stays partly paid.
+- **TDS is recorded, not calculated.** FinGuard does not check rates or certificates, and TDS you deduct from vendors is not supported.
 - **No refunds.** A fully paid invoice cannot be credited, because FinGuard cannot record money you owe a customer.
 - **No debit notes, input tax credit, vendor refunds, part payments of expenses or bill uploads.**
 - **The cash forecast is a planning aid, not financial advice.** It misses new sales, seasons, loans and tax payments.
@@ -209,8 +211,9 @@ only definition of what is still owed. See [the decision record](docs/adr/0008-p
 FinGuard does not check the deadlines and conditions of GST law. See
 [the decision record](docs/adr/0015-credit-notes.md).
 
-**Known limit: TDS.** If a customer deducts tax before paying, FinGuard cannot record that part. The invoice stays
-partly paid. Never enter TDS as money received.
+**TDS** that a customer deducted is recorded beside the payment, or alone for an earlier payment. It settles the invoice
+but is never money received. TDS entered with a payment is reversed with it. See
+[the decision record](docs/adr/0016-tds.md).
 
 **Expenses** can be edited only while unpaid. To correct a paid one, an Owner reopens it; the old payment stays in its
 history. Amounts include GST, and FinGuard does not calculate input tax credit. See
