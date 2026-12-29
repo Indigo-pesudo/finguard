@@ -40,4 +40,5 @@ This record covers what they left open.
 
 - **TDS:** FinGuard cannot record tax that a customer deducted. The invoice stays partly paid and can become
   overdue. Do not enter TDS as money received.
-- Advances without an invoice, refunds and credit notes are not supported.
+- Advances without an invoice and refunds are not supported. [Decision record 15](0015-credit-notes.md) covers credit
+  notes, which also lower the balance.

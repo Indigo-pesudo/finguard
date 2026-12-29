@@ -39,6 +39,7 @@ FinGuard helps small Indian businesses issue invoices, track what they are owed,
 - Create, edit or delete draft invoices: O, A
 - Issue invoices: O, A
 - Void invoices, with a reason: O
+- Issue credit notes: O, A. Void them, with a reason: O
 
 *Payments and expenses*
 - View payments and expenses: O, A, V
@@ -176,7 +177,14 @@ The interface may preview totals, but the backend's calculation is always final.
 - `payments`: customer, date, cash amount, method, reference, idempotency key, request hash
 - `payment_allocations`: payment, invoice, customer, amount
 - `payment_reversals`: payment, reason, who, when
-- `invoice_balances` (a view): received and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
+- `invoice_balances` (a view): received, credited and still owed per issued invoice ([decision record 8](adr/0008-payments.md))
+
+**Credit notes** ([decision record 15](adr/0015-credit-notes.md))
+- `credit_note_sequences`: financial year, last number, last date
+- `credit_notes`: customer, invoice, number, date, reason, snapshots, totals, round-off, idempotency key, request hash, void details
+- `credit_note_lines`: invoice line, description, tax treatment, amount before tax, tax
+- `credit_note_line_taxes`: tax type, rate, tax amount
+- `settlement_adjustments`: invoice, customer, credit note, amount. TDS could be added here later
 
 **Expenses and history**
 - `expense_categories`: name, archived date. Every business starts with 12 ([decision record 9](adr/0009-expenses.md))
@@ -191,8 +199,6 @@ The interface may preview totals, but the backend's calculation is always final.
 
 **Forecasting**
 - `cash_balance_snapshots`: date, amount, who entered it and when. Never changed ([decision record 13](adr/0013-recurring-expenses-and-cash-balances.md))
-
-**Added later:** `settlement_adjustments` for TDS and credit notes.
 
 **Relationships:** users and businesses are many-to-many through memberships. An invoice has many lines, and each line has many tax rows. Payments and invoices are many-to-many through allocations. An expense can have several expense payments over time, but only one active.
 
@@ -236,7 +242,9 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 - `invoice_sequences (organization_id, financial_year)`
 - `invoices (organization_id, invoice_number)`, ignoring drafts without a number
 - `invoices (organization_id, financial_year, sequence_number)`
-- `payments (organization_id, idempotency_key)`
+- `payments` and `credit_notes`: `(organization_id, idempotency_key)`
+- `credit_notes (organization_id, credit_note_number)` and `(organization_id, financial_year, sequence_number)`
+- `settlement_adjustments (credit_note_id)`, so a credit note settles an invoice once
 - `payment_allocations (organization_id, payment_id, invoice_id)`
 - `anomaly_alerts (organization_id, fingerprint)`, so checking again never repeats an alert
 - `payment_reversals (organization_id, payment_id)`, so a payment is reversed at most once
@@ -269,10 +277,10 @@ FOREIGN KEY (organization_id, customer_id, invoice_id)
 ### Invoice status
 **Stored:** `DRAFT` → `ISSUED` → `VOID`
 - Drafts can be edited or deleted. Issued invoices cannot be edited.
-- Only an Owner can void, with a reason. The invoice must have no active payments. Its number and details remain.
-- Voiding is a product feature, not a statement of what GST law permits. Many real corrections need credit notes, which are the first extension.
+- Only an Owner can void, with a reason. The invoice must have no active payments or credit notes. Its number and details remain.
+- Voiding is a product feature, not a statement of what GST law permits. Many real corrections need a credit note.
 
-**Calculated, not stored:** unpaid, partly paid, paid, overdue. A stored "overdue" would be wrong at midnight until something updated it.
+**Calculated, not stored:** unpaid, partly paid, paid, credited, overdue. A stored "overdue" would be wrong at midnight until something updated it.
 
 ### Issuing an invoice: one transaction
 1. Check membership and role, then lock the invoice. It must be a draft and match the version the user reviewed.
@@ -297,8 +305,8 @@ If any step fails, everything rolls back, including the number. A second click f
 **Cash is separate from other settlement**
 - `payments.amount` always means cash actually received.
 - Outstanding = invoice total − active cash allocations − active settlement adjustments.
-- Adjustments are always zero in the MVP. Future TDS and credit notes would use their own table, never a payment, so cash reports and forecasts stay correct.
-- Only `OutstandingBalanceService` needs to change when adjustments arrive.
+- Credit notes are adjustments in their own table, never payments, so cash reports and forecasts stay correct ([decision record 15](adr/0015-credit-notes.md)). TDS could be added the same way.
+- The view `invoice_balances` is the only place that adds these up.
 
 **Recording a payment, in one transaction**
 1. Check role and look up the idempotency key.
@@ -691,7 +699,7 @@ Each phase includes backend, screens, tests and any decision records.
 - **7. MVP release:** Playwright, full Docker demo, documentation. *Done when* a stranger can run it and complete the core journeys. Public deployment is reconsidered afterwards.
 - **8. Anomaly detection:** *Done when* every rule has threshold tests and a clear explanation.
 - **9. Forecasting:** recurring schedules, cash balance, projection. *Done when* backtests run, double-counting tests pass and limited history is handled honestly.
-- **First major financial extension:** credit notes, with settlement adjustments. They can be scheduled before or after Phases 8–9 once the MVP is stable.
+- **10. Credit notes:** the first major financial extension, with settlement adjustments. *Done when* credits match examples worked out by hand to the paisa, and credits and payments together can never exceed an invoice.
 
 Phases run in order, except that expenses can be built any time after Phase 3. Forecasting depends on Phases 5 and 6.
 
