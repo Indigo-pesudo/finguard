@@ -130,6 +130,7 @@ class TenantAccessTest {
                     recurring("{categoryId}", "Changed", "1", "MONTHLY", "2026-12-05")),
             new Endpoint("GET", BASE + "/recurring-expenses/{recurringExpenseId}/expenses", EVERYONE, 200, ""),
             new Endpoint("GET", BASE + "/cash-balances", EVERYONE, 200, ""),
+            new Endpoint("GET", BASE + "/forecast", EVERYONE, 200, ""),
             new Endpoint("POST", BASE + "/cash-balances", "OWNER ACCOUNTANT", 201,
                     "{\"balanceOn\": \"2026-12-01\", \"amount\": \"1\"}"),
             new Endpoint("GET", BASE + "/reports/summary" + PERIOD, EVERYONE, 200, ""),
@@ -337,6 +338,11 @@ class TenantAccessTest {
                 .isEqualTo(201);
         assertThat(ownerA.get("/api/v1/organizations/" + businessA + "/cash-balances")
                 .<List<Object>>json("$.balances")).isEmpty();
+        var forecast = ownerA.get("/api/v1/organizations/" + businessA + "/forecast");
+        assertThat(forecast.<Object>json("$.cash")).isNull();
+        assertThat(forecast.<List<String>>json("$.expectedInvoices[*].customerName")).containsOnly("Contact A");
+        assertThat(forecast.<List<String>>json("$.overdueInvoices[*].customerName")).containsOnly("Contact A");
+        assertThat(forecast.body()).doesNotContain("Recurring B").doesNotContain("Category B");
         var reports = "/api/v1/organizations/" + businessA + "/reports";
         assertThat(ownerA.get(reports + "/receivables-aging").<List<String>>json("$.customers[*].customerName"))
                 .containsExactly("Contact A");

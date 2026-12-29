@@ -541,6 +541,41 @@
         "required" : [ "action", "actorId", "actorName", "changes", "id", "occurredAt", "recordId", "recordType" ],
         "type" : "object"
       },
+      "ExpectedInvoiceResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "basis" : {
+            "enum" : [ "CUSTOMER", "ALL_CUSTOMERS", "DUE_DATE" ],
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "delayDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "expectedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "basis", "customerName", "delayDays", "dueDate", "expectedOn", "invoiceId", "invoiceNumber" ],
+        "type" : "object"
+      },
       "ExpenseDetails" : {
         "properties" : {
           "amount" : {
@@ -757,6 +792,119 @@
           }
         },
         "required" : [ "reason", "voidedAt" ],
+        "type" : "object"
+      },
+      "ForecastResponse" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "cash" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/StartingCash"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expectedInvoices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExpectedInvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "laterDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lowest" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LowestPosition"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "lowestIfLater" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LowestPosition"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "missedExpenses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MissedExpense"
+            },
+            "type" : "array"
+          },
+          "overdueInvoices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OverdueInvoiceResponse"
+            },
+            "type" : "array"
+          },
+          "overdueTotal" : {
+            "type" : "string"
+          },
+          "usualMonths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "usualSpending" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UsualCategory"
+            },
+            "type" : "array"
+          },
+          "weeks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ForecastWeek"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "asOf", "cash", "expectedInvoices", "laterDays", "lowest", "lowestIfLater", "missedExpenses", "overdueInvoices", "overdueTotal", "usualMonths", "usualSpending", "weeks" ],
+        "type" : "object"
+      },
+      "ForecastWeek" : {
+        "properties" : {
+          "estimated" : {
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "incoming" : {
+            "type" : "string"
+          },
+          "incomingIfLater" : {
+            "type" : "string"
+          },
+          "knownBills" : {
+            "type" : "string"
+          },
+          "net" : {
+            "type" : "string"
+          },
+          "netIfLater" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : [ "string", "null" ]
+          },
+          "positionIfLater" : {
+            "type" : [ "string", "null" ]
+          },
+          "recurring" : {
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "estimated", "from", "incoming", "incomingIfLater", "knownBills", "net", "netIfLater", "position", "positionIfLater", "recurring", "to" ],
         "type" : "object"
       },
       "InvoiceDetails" : {
@@ -1128,6 +1276,22 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "LowestPosition" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "belowZero" : {
+            "type" : "boolean"
+          },
+          "weekTo" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "belowZero", "weekTo" ],
+        "type" : "object"
+      },
       "MarkPaidRequest" : {
         "properties" : {
           "payment" : {
@@ -1159,6 +1323,26 @@
           }
         },
         "required" : [ "displayName", "email", "role", "userId" ],
+        "type" : "object"
+      },
+      "MissedExpense" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "recurringExpenseId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "description", "dueOn", "recurringExpenseId" ],
         "type" : "object"
       },
       "OrganizationResponse" : {
@@ -1216,6 +1400,29 @@
           }
         },
         "required" : [ "id", "legalName", "role" ],
+        "type" : "object"
+      },
+      "OverdueInvoiceResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "customerName", "dueDate", "invoiceId", "invoiceNumber" ],
         "type" : "object"
       },
       "Page" : {
@@ -1538,6 +1745,28 @@
         "required" : [ "categories", "total" ],
         "type" : "object"
       },
+      "StartingCash" : {
+        "properties" : {
+          "balance" : {
+            "type" : "string"
+          },
+          "balanceOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "now" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "string"
+          },
+          "received" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "balance", "balanceOn", "now", "paid", "received" ],
+        "type" : "object"
+      },
       "State" : {
         "properties" : {
           "code" : {
@@ -1666,6 +1895,18 @@
           }
         },
         "required" : [ "displayName", "email", "id" ],
+        "type" : "object"
+      },
+      "UsualCategory" : {
+        "properties" : {
+          "categoryName" : {
+            "type" : "string"
+          },
+          "perMonth" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "categoryName", "perMonth" ],
         "type" : "object"
       },
       "VoidDetails" : {
@@ -2903,6 +3144,32 @@
           }
         },
         "tags" : [ "expense-controller" ]
+      }
+    },
+    "/api/v1/organizations/{organizationId}/forecast" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "organizationId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ForecastResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "forecast-controller" ]
       }
     },
     "/api/v1/organizations/{organizationId}/invoices" : {

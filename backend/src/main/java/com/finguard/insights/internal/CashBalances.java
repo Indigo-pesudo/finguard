@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,6 +70,20 @@ class CashBalances {
                         row.getObject("entered_at", OffsetDateTime.class).toInstant()))
                 .list();
         return new CashBalancePage(found.stream().limit(PAGE_SIZE).toList(), found.size() > PAGE_SIZE);
+    }
+
+    /** The balance that counts, or null when none was entered. */
+    @Nullable CashBalance latest(UUID organizationId) {
+        return jdbc.sql("""
+                        SELECT balance_on, amount FROM cash_balance_snapshots
+                        WHERE organization_id = :organizationId ORDER BY id DESC LIMIT 1""")
+                .param("organizationId", organizationId)
+                .query((row, n) -> new CashBalance(row.getObject("balance_on", LocalDate.class),
+                        row.getBigDecimal("amount")))
+                .optional().orElse(null);
+    }
+
+    record CashBalance(LocalDate balanceOn, BigDecimal amount) {
     }
 
     @Transactional
