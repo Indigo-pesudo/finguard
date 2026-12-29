@@ -19,6 +19,7 @@ export const filterLabels = {
   UNPAID: 'Unpaid',
   PARTLY_PAID: 'Partly paid',
   PAID: 'Paid',
+  CREDITED: 'Credited',
   VOID: 'Void',
 }
 

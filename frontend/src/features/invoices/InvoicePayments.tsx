@@ -21,6 +21,7 @@ export function InvoicePayments({ business, invoice }: { business: Business; inv
         <>
           <p className="text-sm">
             <strong>{balanceLabel(balance)}</strong> · {formatMoney(balance.received)} received ·{' '}
+            {Number(balance.credited) > 0 && `${formatMoney(balance.credited)} credited · `}
             {formatMoney(balance.outstanding)} still owed
           </p>
           {balance.status === 'PARTLY_PAID' && (
@@ -28,7 +29,7 @@ export function InvoicePayments({ business, invoice }: { business: Business; inv
               FinGuard cannot record tax (TDS) that a customer deducted. Such an invoice stays partly paid.
             </p>
           )}
-          {balance.status !== 'PAID' && business.role !== 'VIEWER' && (
+          {Number(balance.outstanding) > 0 && business.role !== 'VIEWER' && (
             <Link
               to={`/businesses/${business.id}/payments/new?invoice=${invoice.id}`}
               className="mt-2 inline-block text-sm font-medium underline"
