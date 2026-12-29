@@ -1,6 +1,6 @@
 import { addBusiness, expect, figure, openLink, openTab, register, test } from './helpers'
 
-test('issue an invoice with GST, receive part of it, and reverse the payment', async ({ page }) => {
+test('issue an invoice with GST, receive part of it, reverse the payment, and credit part of it', async ({ page }) => {
   await register(page, 'Asha Rao')
   await addBusiness(page, { gstin: '27AAPFU0939F1ZV' })
 
@@ -62,4 +62,24 @@ test('issue an invoice with GST, receive part of it, and reverse the payment', a
   await expect(figure(page, 'Received from customers')).toContainText('₹0.00')
   await expect(figure(page, 'Customers owe you')).toContainText('₹14,755.90')
   await expect(page.getByRole('region', { name: 'Corrections' })).toContainText('Cheque bounced')
+
+  await openTab(page, 'Invoices')
+  await page.getByRole('link', { name: /Ravi Stores/ }).click()
+  await openLink(page, 'Issue a credit note')
+  await page.getByLabel('₹ for line 1').fill('2505')
+  await page.getByLabel('Reason').fill('2 boxes returned')
+  await page.getByRole('button', { name: 'Check the amounts' }).click()
+  // By hand: 9% of 2,505.00 is 225.45, twice, so 2,955.90. 14,755.90 − 2,955.90 = 11,800.00.
+  await expect(page.getByText('After this, ₹11,800.00 is still owed.')).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Issue credit note' }).click()
+  await expect(page.getByText('₹2,955.90 credited · ₹11,800.00 still owed')).toBeVisible()
+  await page.getByRole('link', { name: /2 boxes returned/ }).click()
+  const creditNote = page.getByRole('article')
+  await expect(creditNote.getByRole('heading', { name: 'Credit note' })).toBeVisible()
+  await expect(creditNote.getByText('₹225.45')).toHaveCount(4)
+
+  await openTab(page, 'Dashboard')
+  await expect(figure(page, 'Received from customers')).toContainText('₹0.00')
+  await expect(figure(page, 'Customers owe you')).toContainText('₹11,800.00')
 })
