@@ -80,6 +80,17 @@ public final class InvoiceApi {
                  "allocations": [%s]}""".formatted(customerId, amount, String.join(",", allocations));
     }
 
+    /** Dated 28 December 2026. {@code lines} is pairs of line number and amount before tax. */
+    public static String credit(String total, Object... lines) {
+        var amounts = new ArrayList<String>();
+        for (int i = 0; i < lines.length; i += 2) {
+            amounts.add("{\"lineNumber\": %s, \"amount\": \"%s\"}".formatted(lines[i], lines[i + 1]));
+        }
+        return """
+                {"creditDate": "2026-12-28", "reason": "Goods returned", "total": %s, "lines": [%s]}"""
+                .formatted(text(total), String.join(",", amounts));
+    }
+
     private static String text(String value) {
         return value == null ? "null" : "\"" + value + "\"";
     }

@@ -22,7 +22,7 @@ record InvoiceResponse(UUID id, InvoiceStatus status, UUID customerId, String cu
         @Nullable Balance balance, long version) {
 
     /** Only for issued invoices. Nothing is owed on a draft or a void invoice. */
-    record Balance(String received, String outstanding, PaymentStatus status, boolean overdue) {
+    record Balance(String received, String credited, String outstanding, PaymentStatus status, boolean overdue) {
     }
 
     /** Copies made when issuing. A draft has none. */

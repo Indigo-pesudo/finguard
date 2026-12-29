@@ -67,7 +67,7 @@ public class Browser {
         if (csrfHeader != null) {
             request.header("X-XSRF-TOKEN", csrfHeader);
         }
-        if (path.endsWith("/payments") || path.endsWith("/expenses")) {
+        if (path.endsWith("/payments") || path.endsWith("/expenses") || path.endsWith("/credit-notes")) {
             request.header("Idempotency-Key", UUID.randomUUID().toString());
         }
         return send(request);
