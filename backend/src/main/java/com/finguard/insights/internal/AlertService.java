@@ -2,6 +2,7 @@ package com.finguard.insights.internal;
 
 import com.finguard.audit.AuditLog;
 import com.finguard.audit.AuditLog.Change;
+import com.finguard.expenses.Budgets;
 import com.finguard.expenses.ExpenseHistory;
 import com.finguard.insights.internal.AlertResponse.AlertPage;
 import com.finguard.insights.internal.AlertResponse.CheckResult;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,16 +45,18 @@ class AlertService {
     private final AlertSettings settings;
     private final InvoiceHistory invoices;
     private final ExpenseHistory expenses;
+    private final Budgets budgets;
     private final AuditLog audit;
     private final Clock clock;
 
     AlertService(JdbcClient jdbc, JsonMapper json, AlertSettings settings, InvoiceHistory invoices,
-            ExpenseHistory expenses, AuditLog audit, Clock clock) {
+            ExpenseHistory expenses, Budgets budgets, AuditLog audit, Clock clock) {
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
         this.invoices = invoices;
         this.expenses = expenses;
+        this.budgets = budgets;
         this.audit = audit;
         this.clock = clock;
     }
@@ -186,7 +190,19 @@ class AlertService {
         findings.addAll(AnomalyRules.overdueInvoices(invoices.overdue(organizationId, today)));
         findings.addAll(AnomalyRules.repeatedDelays(
                 invoices.lastPaid(organizationId, limits.delayInvoices()), limits));
+        findings.addAll(AnomalyRules.budgets(
+                budgets.use(organizationId, checkBudgetsFrom(organizationId, today), YearMonth.from(today)), today));
         return findings;
+    }
+
+    /** Back to the oldest open budget alert, for the same reason as below. */
+    private YearMonth checkBudgetsFrom(UUID organizationId, LocalDate today) {
+        return YearMonth.from(jdbc.sql("""
+                        SELECT LEAST(min(happened_on), :recent) FROM anomaly_alerts
+                        WHERE organization_id = :organizationId AND status = 'OPEN'
+                          AND rule IN ('BUDGET_NEAR', 'BUDGET_OVER')""")
+                .param("recent", today.minusMonths(1)).param("organizationId", organizationId)
+                .query(LocalDate.class).single());
     }
 
     /** Goes back to the oldest open alert, so an alert is resolved because its cause is gone and not by its age. */

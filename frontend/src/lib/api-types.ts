@@ -457,6 +457,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["BudgetMonth"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/budgets/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    categoryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["BudgetMonth"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/cash-balances": {
         parameters: {
             query?: never;
@@ -2606,7 +2687,7 @@ export interface components {
             /** @enum {string} */
             recordType: "EXPENSE" | "EXPENSE_CATEGORY" | "INVOICE" | "CONTACT";
             /** @enum {string} */
-            rule: "LARGE_EXPENSE" | "SPENDING_INCREASE" | "OVERDUE_INVOICE" | "REPEATED_DELAY" | "POSSIBLE_DUPLICATE";
+            rule: "LARGE_EXPENSE" | "SPENDING_INCREASE" | "OVERDUE_INVOICE" | "REPEATED_DELAY" | "POSSIBLE_DUPLICATE" | "BUDGET_NEAR" | "BUDGET_OVER";
             /** @enum {string} */
             status: "OPEN" | "DISMISSED" | "RESOLVED";
         };
@@ -2624,6 +2705,17 @@ export interface components {
             received: string;
             /** @enum {string} */
             status: "UNPAID" | "PARTLY_PAID" | "PAID" | "CREDITED";
+        };
+        BudgetMonth: {
+            categories: components["schemas"]["CategoryBudget"][];
+            /** Format: date */
+            month: string;
+            over: boolean;
+        };
+        BudgetRequest: {
+            amount: string | null;
+            /** Format: date */
+            month: string;
         };
         BusinessDetails: {
             address: string;
@@ -2652,6 +2744,18 @@ export interface components {
             enteredAt: string;
             /** Format: uuid */
             id: string;
+        };
+        CategoryBudget: {
+            archived: boolean;
+            /** Format: uuid */
+            categoryId: string;
+            categoryName: string;
+            left: string | null;
+            /** @enum {string} */
+            level: "NO_LIMIT" | "WITHIN" | "NEAR" | "OVER";
+            limit: string | null;
+            percentage: string | null;
+            spent: string;
         };
         CategoryRequest: {
             name: string;

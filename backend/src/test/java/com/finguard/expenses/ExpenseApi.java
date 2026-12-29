@@ -32,6 +32,15 @@ public final class ExpenseApi {
                 .formatted(categoryId, description, amount, payment);
     }
 
+    public static String budgetsOf(UUID organizationId) {
+        return "/api/v1/organizations/" + organizationId + "/budgets";
+    }
+
+    /** Null as the amount means no limit. */
+    public static String budget(String month, String amount) {
+        return "{\"month\": \"%s\", \"amount\": %s}".formatted(month, amount == null ? "null" : "\"" + amount + "\"");
+    }
+
     public static String recurringOf(UUID organizationId) {
         return "/api/v1/organizations/" + organizationId + "/recurring-expenses";
     }

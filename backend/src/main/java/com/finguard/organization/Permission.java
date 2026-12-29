@@ -29,12 +29,13 @@ public enum Permission {
     REVERSE_PAYMENTS(OWNER),
     EDIT_TAX_RATES(OWNER),
 
-    /** Expenses include their categories and recurring expenses. */
+    /** Expenses include their categories, budgets and recurring expenses. */
     VIEW_EXPENSES(OWNER, ACCOUNTANT, VIEWER),
     /** Record, change and pay. */
     EDIT_EXPENSES(OWNER, ACCOUNTANT),
     /** Reopen and void. */
     CORRECT_EXPENSES(OWNER),
+    EDIT_BUDGETS(OWNER),
 
     /** The dashboard. */
     VIEW_REPORTS(OWNER, ACCOUNTANT, VIEWER),

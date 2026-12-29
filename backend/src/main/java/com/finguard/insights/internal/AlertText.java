@@ -37,6 +37,14 @@ final class AlertText {
                     .formatted(evidence.get("otherDescription"), date(evidence.get("otherDate")),
                             evidence.get("description"), date(evidence.get("date")), rupees(evidence.get("amount")),
                             evidence.get("vendor"));
+            case BUDGET_NEAR -> "%s spending in %s is %s, which is %s%% of its %s limit."
+                    .formatted(evidence.get("category"), MONTH.format(YearMonth.parse(evidence.get("month"))),
+                            rupees(evidence.get("amount")), evidence.get("percentage"), rupees(evidence.get("limit")));
+            case BUDGET_OVER -> "%s spending in %s is %s, which is %s over its %s limit."
+                    .formatted(evidence.get("category"), MONTH.format(YearMonth.parse(evidence.get("month"))),
+                            rupees(evidence.get("amount")), rupees(new BigDecimal(evidence.get("amount"))
+                                    .subtract(new BigDecimal(evidence.get("limit"))).toPlainString()),
+                            rupees(evidence.get("limit")));
         };
     }
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
+import { BudgetWarnings } from '@/features/expenses/BudgetWarnings'
 import { OpenAlerts } from '@/features/insights/OpenAlerts'
 import { useCurrentBusiness } from '@/features/organizations/useCurrentBusiness'
 import { useAging, useCorrections, useSpending, useSummary, type AgingAmounts } from '@/features/reports/api'
@@ -22,6 +23,7 @@ export function DashboardPage() {
       <h1 className="mb-4 text-2xl font-semibold">Dashboard</h1>
       <PeriodPicker value={period} onChange={setPeriod} />
       <OpenAlerts businessId={business.id} />
+      <BudgetWarnings businessId={business.id} />
       <div className="mt-8 space-y-10">
         <Summary {...props} />
         <Aging businessId={business.id} />
