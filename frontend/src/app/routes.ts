@@ -8,6 +8,8 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ContactPage } from '@/features/contacts/ContactPage'
 import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { NewContactPage } from '@/features/contacts/NewContactPage'
+import { CreditNotePage } from '@/features/creditNotes/CreditNotePage'
+import { NewCreditNotePage } from '@/features/creditNotes/NewCreditNotePage'
 import { CategoriesPage } from '@/features/expenses/CategoriesPage'
 import { ExpensePage } from '@/features/expenses/ExpensePage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
@@ -55,6 +57,8 @@ export const routes: RouteObject[] = [
               { path: 'invoices', Component: InvoicesPage },
               { path: 'invoices/new', Component: NewInvoicePage },
               { path: 'invoices/:invoiceId', Component: InvoicePage },
+              { path: 'invoices/:invoiceId/credit', Component: NewCreditNotePage },
+              { path: 'credit-notes/:creditNoteId', Component: CreditNotePage },
               { path: 'payments', Component: PaymentsPage },
               { path: 'payments/new', Component: NewPaymentPage },
               { path: 'payments/:paymentId', Component: PaymentPage },

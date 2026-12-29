@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { TextAreaField } from '@/components/FormField'
 import { SubmitForm } from '@/components/SubmitForm'
 import { Button } from '@/components/ui/button'
+import { InvoiceCreditNotes } from '@/features/creditNotes/InvoiceCreditNotes'
 import { useVoidInvoice, type Invoice } from '@/features/invoices/api'
 import { InvoiceAmounts } from '@/features/invoices/InvoiceAmounts'
 import { InvoicePayments } from '@/features/invoices/InvoicePayments'
 import { documentTitles } from '@/features/invoices/labels'
-import { useStates, type Business } from '@/features/organizations/api'
+import { Party } from '@/features/invoices/Party'
+import type { Business } from '@/features/organizations/api'
+import { useStateName } from '@/features/organizations/useStateName'
 import { formatDate, formatMoment } from '@/lib/dates'
 import { formErrors } from '@/lib/formErrors'
 
@@ -14,8 +17,7 @@ type Issued = NonNullable<Invoice['issued']>
 
 /** The permanent document. Everything comes from the copies made when it was issued. */
 export function IssuedInvoice({ business, invoice, issued }: { business: Business; invoice: Invoice; issued: Issued }) {
-  const states = useStates()
-  const state = (code: string) => `${states.data?.find((item) => item.code === code)?.name ?? 'State'} (${code})`
+  const state = useStateName()
   const hasTaxableItems = ['TAX_INVOICE', 'INVOICE_CUM_BILL_OF_SUPPLY'].includes(issued.documentType)
   const facts = [
     ['Number', issued.invoiceNumber],
@@ -51,8 +53,8 @@ export function IssuedInvoice({ business, invoice, issued }: { business: Busines
           ))}
         </dl>
         <div className="mb-6 grid grid-cols-2 gap-6 text-sm">
-          <Party label="From" party={issued.seller} state={state} />
-          <Party label="To" party={issued.customer} state={state} />
+          <Party label="From" party={issued.seller} />
+          <Party label="To" party={issued.customer} />
         </div>
         <InvoiceAmounts invoice={invoice} />
         <div className="mt-8 flex justify-between gap-6 text-sm">
@@ -67,22 +69,11 @@ export function IssuedInvoice({ business, invoice, issued }: { business: Busines
         FinGuard does not guarantee that this document meets GST requirements. Ask an accountant before relying on it.
       </p>
       <InvoicePayments business={business} invoice={invoice} />
+      <InvoiceCreditNotes business={business} invoice={invoice} />
       {business.role === 'OWNER' && invoice.balance && (
         <VoidInvoice businessId={business.id} invoice={invoice} number={issued.invoiceNumber} />
       )}
     </>
-  )
-}
-
-function Party({ label, party, state }: { label: string; party: Issued['seller']; state: (code: string) => string }) {
-  return (
-    <section className="min-w-0 break-words">
-      <h2 className="text-muted-foreground">{label}</h2>
-      <p className="font-medium">{party.name}</p>
-      {party.address && <p className="whitespace-pre-line">{party.address}</p>}
-      <p>{state(party.stateCode)}</p>
-      {party.gstin && <p>GSTIN {party.gstin}</p>}
-    </section>
   )
 }
 
@@ -100,8 +91,8 @@ function VoidInvoice({ businessId, invoice, number }: { businessId: string; invo
         <>
           <h2 className="mb-1 text-lg font-semibold">Void this invoice</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            It stays in the list with its number, marked as void. This cannot be undone. If it has payments, reverse them
-            first.
+            It stays in the list with its number, marked as void. This cannot be undone. Reverse its payments
+            and void its credit notes first.
           </p>
           <SubmitForm
             submitLabel={`Void ${number}`}
