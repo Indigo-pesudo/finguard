@@ -6,6 +6,8 @@ export const ruleLabels: Record<Alert['rule'], string> = {
   OVERDUE_INVOICE: 'Overdue invoice',
   REPEATED_DELAY: 'Often pays late',
   POSSIBLE_DUPLICATE: 'Possible duplicate',
+  BUDGET_NEAR: 'Close to a budget',
+  BUDGET_OVER: 'Over a budget',
 }
 
 export const alertStatusLabels: Record<AlertStatus, string> = {

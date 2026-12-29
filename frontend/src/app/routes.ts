@@ -10,6 +10,7 @@ import { ContactsPage } from '@/features/contacts/ContactsPage'
 import { NewContactPage } from '@/features/contacts/NewContactPage'
 import { CreditNotePage } from '@/features/creditNotes/CreditNotePage'
 import { NewCreditNotePage } from '@/features/creditNotes/NewCreditNotePage'
+import { BudgetsPage } from '@/features/expenses/BudgetsPage'
 import { CategoriesPage } from '@/features/expenses/CategoriesPage'
 import { ExpensePage } from '@/features/expenses/ExpensePage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
@@ -68,6 +69,7 @@ export const routes: RouteObject[] = [
               { path: 'payments/:paymentId', Component: PaymentPage },
               { path: 'expenses', Component: ExpensesPage },
               { path: 'expenses/new', Component: NewExpensePage },
+              { path: 'expenses/budgets', Component: BudgetsPage },
               { path: 'expenses/categories', Component: CategoriesPage },
               { path: 'expenses/recurring', Component: RecurringListPage },
               { path: 'expenses/recurring/new', Component: NewRecurringPage },

@@ -8,6 +8,7 @@ export type Category = Schemas['CategoryResponse']
 export type RecurringExpense = Schemas['RecurringExpenseResponse']
 export type RecurringDetails = Schemas['RecurringExpenseDetails']
 export type RecurringLink = Schemas['RecurringLink']
+export type CategoryBudget = Schemas['CategoryBudget']
 export type Correction = 'reopen' | 'void'
 
 const expensesPath = (businessId: string) => `${businessPath(businessId)}/expenses`
@@ -82,6 +83,18 @@ export const useCreateRecurringExpense = (businessId: string) =>
 export const useUpdateRecurringExpense = (businessId: string, id: string) =>
   useChange(({ version, details }: { version: number; details: RecurringDetails }) =>
     apiPut<RecurringExpense>(`${oneRecurringPath(businessId, id)}?version=${version}`, details),
+  )
+
+/** `month` is its first day. */
+export const useBudgets = (businessId: string, month: string) =>
+  useQuery({
+    queryKey: [...businessKey(businessId), 'budgets', month],
+    queryFn: () => apiGet<Schemas['BudgetMonth']>(`${businessPath(businessId)}/budgets?month=${month}`),
+  })
+
+export const useSetBudget = (businessId: string) =>
+  useChange(({ categoryId, request }: { categoryId: string; request: Schemas['BudgetRequest'] }) =>
+    apiPut<Schemas['BudgetMonth']>(`${businessPath(businessId)}/budgets/${categoryId}`, request),
   )
 
 /** Archived categories come last. */

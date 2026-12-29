@@ -18,9 +18,12 @@ export function ExpensesPage() {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Expenses</h1>
-        <div className="flex gap-4 text-sm font-medium">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
           <Link to="categories" className="underline">
             Categories
+          </Link>
+          <Link to="budgets" className="underline">
+            Budgets
           </Link>
           <Link to="recurring" className="underline">
             Recurring expenses

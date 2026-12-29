@@ -19,7 +19,7 @@ export function AlertLimitsPage() {
       <h1 className="mt-2 mb-2 text-2xl font-semibold">Alert limits</h1>
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
         Strict limits find more, and also raise more false alarms. Every overdue invoice raises an alert, so that rule
-        has no limits.
+        has no limits. Budget alerts follow the limits on the Budgets page.
       </p>
       {!saved.data ? (
         <QueryStatus error={saved.error} onRetry={() => saved.refetch()} />

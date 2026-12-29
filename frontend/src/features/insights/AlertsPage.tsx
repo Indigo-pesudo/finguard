@@ -130,14 +130,16 @@ export function AlertsPage() {
 }
 
 /** Where to look, as an address inside the business and its text. */
-function links({ recordType, recordId, otherRecordId }: Alert): [string, string][] {
+function links({ rule, recordType, recordId, otherRecordId }: Alert): [string, string][] {
   switch (recordType) {
     case 'INVOICE':
       return [[`invoices/${recordId}`, 'Open the invoice']]
     case 'CONTACT':
       return [[`contacts/${recordId}`, 'Open the customer']]
     case 'EXPENSE_CATEGORY':
-      return [['expenses', 'Open the expenses']]
+      return rule === 'BUDGET_NEAR' || rule === 'BUDGET_OVER'
+        ? [['expenses/budgets', 'Open the budgets']]
+        : [['expenses', 'Open the expenses']]
     case 'EXPENSE':
       return otherRecordId
         ? [

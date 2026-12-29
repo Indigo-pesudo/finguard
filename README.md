@@ -3,7 +3,7 @@
 Invoicing-led finance management for small businesses in India: invoices, payments,
 expenses, explainable alerts and a cash forecast.
 
-> **Status: MVP complete.** Alerts, a cash forecast, credit notes and TDS were added after it. FinGuard is not hosted anywhere: you run it on
+> **Status: MVP complete.** Alerts, a cash forecast, credit notes, TDS and budgets were added after it. FinGuard is not hosted anywhere: you run it on
 > your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
@@ -16,8 +16,9 @@ be used with real financial data.
 - **Payments** that can cover several invoices, and are reversed instead of deleted
 - **TDS** that a customer deducted before paying, kept apart from the money received
 - **Expenses** by category, with their due dates, and a list of those that come back, such as rent
+- **Budgets:** a monthly limit for each expense category, compared with what was spent
 - **A dashboard** of what came in, what went out and what is still owed
-- **Alerts** about unusual expenses, late customers and possible duplicates, each with its reason
+- **Alerts** about unusual expenses, budgets, late customers and possible duplicates, each with its reason
 - **A 13-week cash forecast** from your invoices, bills, recurring expenses and usual spending
 - **Several businesses**, with Owner, Accountant and Viewer roles, and a log of who changed what
 
@@ -51,6 +52,7 @@ Only your own computer can reach it.
 10. **Forecast:** enter a **Cash balance**, then add a recurring expense under **Expenses** and see it in the weeks.
 11. **Credit note:** on an invoice that is still owed, choose **Issue a credit note**, check the amounts and issue it.
 12. **TDS:** record a payment and enter what the customer deducted. **Payments** > **TDS by year** has the totals.
+13. **Budget:** under **Expenses** > **Budgets**, set a limit for a category you have spent on.
 
 To see the roles, create a second account in a private window and add its email under **Members**.
 

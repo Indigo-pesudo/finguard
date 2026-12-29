@@ -1,6 +1,6 @@
 import { addBusiness, expect, openLink, openTab, register, test } from './helpers'
 
-test('find a duplicate expense, change the limits, and dismiss the alert', async ({ page }) => {
+test('find a duplicate expense, change the limits, dismiss the alert, and go over a budget', async ({ page }) => {
   await register(page, 'Asha Rao')
   await addBusiness(page)
 
@@ -50,4 +50,17 @@ test('find a duplicate expense, change the limits, and dismiss the alert', async
   await openTab(page, 'Activity')
   await expect(page.getByText('Dismissed an alert')).toBeVisible()
   await expect(page.getByText('Changed the alert limits')).toBeVisible()
+
+  // Both expenses together are 1,400.
+  await openTab(page, 'Expenses')
+  await openLink(page, 'Budgets')
+  await page.getByRole('button', { name: 'Set the limit of Office supplies' }).click()
+  await page.getByLabel('Monthly limit for Office supplies').fill('1000')
+  await page.getByRole('button', { name: 'Save limit' }).click()
+  await expect(page.getByText('₹1,400.00 of ₹1,000.00 (140%) · ₹400.00 over')).toBeVisible()
+  await openTab(page, 'Dashboard')
+  await expect(page.getByRole('region', { name: 'Budgets' })).toContainText('Office supplies')
+  await openTab(page, 'Alerts')
+  await page.getByRole('button', { name: 'Check now' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Over a budget' })).toContainText('₹400 over its ₹1,000 limit')
 })
