@@ -86,7 +86,7 @@ export function AlertsPage() {
                     <div className="font-medium">{ruleLabels[alert.rule]}</div>
                     <p>{alert.message}</p>
                     {alert.rule === 'OVERDUE_INVOICE' && (
-                      <p className="text-muted-foreground">Tax (TDS) that the customer deducted still shows as owed.</p>
+                      <p className="text-muted-foreground">If the customer deducted tax (TDS), record it on the invoice.</p>
                     )}
                     <div className="mt-1 flex flex-wrap gap-x-4">
                       {links(alert).map(([to, label]) => (

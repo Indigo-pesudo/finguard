@@ -59,8 +59,8 @@ const payment = {
   method: 'UPI',
   reference: 'R-1',
   invoices: [
-    { invoiceId: 'one', invoiceNumber: 'INV/26-27/0001', amount: '400.00' },
-    { invoiceId: 'two', invoiceNumber: 'INV/26-27/0002', amount: '50.00' },
+    { invoiceId: 'one', invoiceNumber: 'INV/26-27/0001', amount: '400.00', tds: null },
+    { invoiceId: 'two', invoiceNumber: 'INV/26-27/0002', amount: '50.00', tds: '5.00' },
   ],
   reversal: null,
 }
@@ -94,7 +94,7 @@ test('an invoice shows its balance and only its own part of a payment', async ()
   renderAt('/businesses/shop/invoices/one')
   expect(await screen.findByText('Partly paid, overdue')).toBeInTheDocument()
   expect(screen.getByText(/₹400.00 received/)).toHaveTextContent('₹600.00 still owed')
-  expect(screen.getByText(/cannot record tax \(TDS\)/)).toBeInTheDocument()
+  expect(screen.getByText(/If the customer deducted tax \(TDS\), record it below/)).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /10 Dec 2026/ })).toHaveTextContent('₹400.00')
 })
 

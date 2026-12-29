@@ -189,7 +189,7 @@ function Aging({ businessId }: { businessId: string }) {
   return (
     <Section
       title="Who owes you"
-      note="Unpaid amounts today, by days after the due date. Tax (TDS) that a customer deducted still shows as owed."
+      note="Unpaid amounts today, by days after the due date. Tax (TDS) that a customer deducted is owed until you record it."
     >
       {!data ? (
         <ReportStatus error={error} refetch={refetch} />

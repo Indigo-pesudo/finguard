@@ -58,7 +58,7 @@ test('explains each alert and links to its records', async () => {
   renderAt('/businesses/shop/alerts')
   const late = (await screen.findByText(alert.message)).closest('li')!
   expect(late).toHaveTextContent('Overdue invoice')
-  expect(late).toHaveTextContent('Tax (TDS) that the customer deducted still shows as owed.')
+  expect(late).toHaveTextContent('If the customer deducted tax (TDS), record it on the invoice.')
   expect(within(late).getByRole('link', { name: 'Open the invoice' })).toHaveAttribute(
     'href',
     '/businesses/shop/invoices/invoice-4',

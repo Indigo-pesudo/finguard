@@ -33,6 +33,8 @@ import { NewPaymentPage } from '@/features/payments/NewPaymentPage'
 import { PaymentPage } from '@/features/payments/PaymentPage'
 import { PaymentsPage } from '@/features/payments/PaymentsPage'
 import { DashboardPage } from '@/features/reports/DashboardPage'
+import { NewTdsPage } from '@/features/tds/NewTdsPage'
+import { TdsPage } from '@/features/tds/TdsPage'
 import { TaxRatesPage } from '@/features/taxRates/TaxRatesPage'
 
 export const routes: RouteObject[] = [
@@ -58,9 +60,11 @@ export const routes: RouteObject[] = [
               { path: 'invoices/new', Component: NewInvoicePage },
               { path: 'invoices/:invoiceId', Component: InvoicePage },
               { path: 'invoices/:invoiceId/credit', Component: NewCreditNotePage },
+              { path: 'invoices/:invoiceId/tds', Component: NewTdsPage },
               { path: 'credit-notes/:creditNoteId', Component: CreditNotePage },
               { path: 'payments', Component: PaymentsPage },
               { path: 'payments/new', Component: NewPaymentPage },
+              { path: 'payments/tds', Component: TdsPage },
               { path: 'payments/:paymentId', Component: PaymentPage },
               { path: 'expenses', Component: ExpensesPage },
               { path: 'expenses/new', Component: NewExpensePage },
