@@ -1,9 +1,9 @@
 # FinGuard
 
 Invoicing-led finance management for small businesses in India: invoices, payments,
-expenses, explainable alerts and, later, cash-flow forecasts.
+expenses, explainable alerts and a cash forecast.
 
-> **Status: MVP complete.** Alerts were added after it, and forecasts may follow. FinGuard is not hosted anywhere: you run it on
+> **Status: MVP complete.** Alerts and a cash forecast were added after it. FinGuard is not hosted anywhere: you run it on
 > your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
@@ -16,6 +16,7 @@ be used with real financial data.
 - **Expenses** by category, with their due dates, and a list of those that come back, such as rent
 - **A dashboard** of what came in, what went out and what is still owed
 - **Alerts** about unusual expenses, late customers and possible duplicates, each with its reason
+- **A 13-week cash forecast** from your invoices, bills, recurring expenses and usual spending
 - **Several businesses**, with Owner, Accountant and Viewer roles, and a log of who changed what
 
 ## Try it
@@ -45,6 +46,7 @@ Only your own computer can reach it.
 7. **Dashboard:** compare the figures with what you entered.
 8. **Payments:** open the payment and reverse it. The dashboard now lists it under Corrections.
 9. **Alerts:** record the same expense twice for one vendor, then choose **Check now**.
+10. **Forecast:** enter a **Cash balance**, then add a recurring expense under **Expenses** and see it in the weeks.
 
 To see the roles, create a second account in a private window and add its email under **Members**.
 
@@ -61,7 +63,7 @@ The demo has its own database, separate from the one for development.
 - **No password reset or email verification.** Someone who forgets their password cannot get back in.
 - **No TDS.** If a customer deducts tax before paying, the invoice stays partly paid.
 - **No credit notes, input tax credit, vendor refunds, part payments of expenses or bill uploads.**
-- **No cash forecast yet.** You can enter cash balances and recurring expenses, but nothing is calculated from them.
+- **The cash forecast is a planning aid, not financial advice.** It misses new sales, seasons, loans and tax payments.
 - **No profit figure, charts or exports.** The dashboard shows cash movement, not profit.
 - **Not ready for the internet.** The demo has no HTTPS. Hosting it needs its own review.
 
@@ -210,6 +212,9 @@ history. Amounts include GST, and FinGuard does not calculate input tax credit. 
 **Recurring expenses are only a plan.** An expense can be the bill for one month, and a month has one bill. This link is
 the only thing that can change on a paid expense. See
 [the decision record](docs/adr/0013-recurring-expenses-and-cash-balances.md).
+
+**The forecast is calculated in `CashForecast`**, without a database or a clock, and never stored. See
+[the decision record](docs/adr/0014-cash-forecast.md) for its rules and how it was tested.
 
 **Reports only read.** Money in and out uses the payment date, and spending uses the expense date. Reversed payments and
 void records do not count. See [the decision record](docs/adr/0010-dashboard-and-reports.md).

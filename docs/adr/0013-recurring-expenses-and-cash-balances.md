@@ -6,7 +6,7 @@
 ## Context
 
 Section 11 of the architecture needs two things before a cash forecast can be built: the costs that come back, and how
-much cash there was on a day. This record covers how both are stored. The forecast itself is Phase 9B.
+much cash there was on a day. This record covers how both are stored. [Decision record 14](0014-cash-forecast.md) covers the forecast itself.
 
 ## Decision
 
