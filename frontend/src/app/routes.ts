@@ -18,6 +18,7 @@ import { RecurringPage } from '@/features/expenses/RecurringPage'
 import { AlertLimitsPage } from '@/features/insights/AlertLimitsPage'
 import { AlertsPage } from '@/features/insights/AlertsPage'
 import { CashBalancePage } from '@/features/insights/CashBalancePage'
+import { ForecastPage } from '@/features/insights/ForecastPage'
 import { InvoicePage } from '@/features/invoices/InvoicePage'
 import { InvoicesPage } from '@/features/invoices/InvoicesPage'
 import { NewInvoicePage } from '@/features/invoices/NewInvoicePage'
@@ -64,7 +65,8 @@ export const routes: RouteObject[] = [
               { path: 'expenses/recurring/new', Component: NewRecurringPage },
               { path: 'expenses/recurring/:recurringId', Component: RecurringPage },
               { path: 'expenses/:expenseId', Component: ExpensePage },
-              { path: 'cash-balance', Component: CashBalancePage },
+              { path: 'forecast', Component: ForecastPage },
+              { path: 'forecast/balance', Component: CashBalancePage },
               { path: 'alerts', Component: AlertsPage },
               { path: 'alerts/limits', Component: AlertLimitsPage },
               { path: 'tax-rates', Component: TaxRatesPage },

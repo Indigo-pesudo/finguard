@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { FormField } from '@/components/FormField'
 import { PageButtons } from '@/components/PageButtons'
 import { QueryStatus } from '@/components/QueryStatus'
@@ -15,10 +16,13 @@ export function CashBalancePage() {
   const balances = useCashBalances(business.id, page)
   return (
     <>
+      <Link to={`/businesses/${business.id}/forecast`} className="mb-4 inline-block text-sm underline">
+        Back to the forecast
+      </Link>
       <h1 className="mb-2 text-2xl font-semibold">Cash balance</h1>
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        What the business had in its bank accounts and in cash at the end of a day. It will be the starting point of a
-        cash forecast, which FinGuard does not have yet.
+        What the business had in its bank accounts and in cash at the end of a day. The forecast starts from it, and adds
+        what was received and paid on later days.
       </p>
       {business.role !== 'VIEWER' && <EnterBalance businessId={business.id} onSaved={() => setPage(0)} />}
       <h2 className="mt-10 mb-1 text-lg font-semibold">Entered balances</h2>

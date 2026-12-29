@@ -5,6 +5,7 @@ import { apiGet, apiPost, apiPut, type Schemas } from '@/lib/api'
 export type Alert = Schemas['AlertResponse']
 export type AlertStatus = Alert['status']
 export type AlertLimits = Schemas['AlertLimits']
+export type Forecast = Schemas['ForecastResponse']
 export type SavedLimits = Schemas['LimitsResponse']
 
 const alertsPath = (businessId: string) => `${businessPath(businessId)}/alerts`
@@ -23,6 +24,12 @@ export const useCheckAlerts = (businessId: string) =>
 
 export const useDismissAlert = (businessId: string) =>
   useChange((id: string) => apiPost<Alert>(`${alertsPath(businessId)}/${encodeURIComponent(id)}/dismiss`))
+
+export const useForecast = (businessId: string) =>
+  useQuery({
+    queryKey: [...businessKey(businessId), 'forecast'],
+    queryFn: () => apiGet<Forecast>(`${businessPath(businessId)}/forecast`),
+  })
 
 export const useCashBalances = (businessId: string, page: number) =>
   useQuery({

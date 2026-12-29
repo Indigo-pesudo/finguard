@@ -22,7 +22,7 @@ test('enters a balance, and says which one counts', async () => {
     status: 400,
     body: { code: 'VALIDATION_FAILED', detail: 'Check.', errors: { amount: 'Enter the balance.' } },
   }
-  renderAt('/businesses/shop/cash-balance')
+  renderAt('/businesses/shop/forecast/balance')
   expect((await screen.findByText('28 Dec 2026')).closest('li')).toHaveTextContent('(counts now)')
   click('Save balance')
   await waitFor(() => expect(screen.getByLabelText('Balance in ₹')).toHaveAccessibleDescription('Enter the balance.'))
@@ -43,7 +43,7 @@ test('enters a balance, and says which one counts', async () => {
 
 test('a Viewer sees balances but cannot enter one', async () => {
   answers['GET /organizations/shop'] = ok({ ...shop, role: 'VIEWER' })
-  renderAt('/businesses/shop/cash-balance')
+  renderAt('/businesses/shop/forecast/balance')
   await heading('Cash balance')
   expect(await screen.findByText('₹1,50,000.50')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Save balance' })).not.toBeInTheDocument()
