@@ -457,6 +457,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/cash-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CashBalancePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CashBalanceRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["CashBalanceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/contacts": {
         parameters: {
             query?: never;
@@ -973,6 +1037,50 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/expenses/{expenseId}/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                    expenseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["ExpenseResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1572,6 +1680,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/recurring-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["RecurringExpenseResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseDetails"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/recurring-expenses/{recurringExpenseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    recurringExpenseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                    recurringExpenseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseDetails"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/recurring-expenses/{recurringExpenseId}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                    recurringExpenseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["RecurringBills"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/reports/corrections": {
         parameters: {
             query?: never;
@@ -1947,6 +2221,24 @@ export interface components {
             roundOffEnabled: boolean;
             stateCode: string;
         };
+        CashBalancePage: {
+            balances: components["schemas"]["CashBalanceResponse"][];
+            hasMore: boolean;
+        };
+        CashBalanceRequest: {
+            amount: string;
+            /** Format: date */
+            balanceOn: string;
+        };
+        CashBalanceResponse: {
+            amount: string;
+            /** Format: date */
+            balanceOn: string;
+            /** Format: date-time */
+            enteredAt: string;
+            /** Format: uuid */
+            id: string;
+        };
         CategoryRequest: {
             name: string;
         };
@@ -2057,6 +2349,7 @@ export interface components {
             /** Format: date */
             expenseDate: string;
             payment: components["schemas"]["ExpensePaymentDetails"] | null;
+            recurring: components["schemas"]["RecurringLink"] | null;
             /** Format: uuid */
             vendorId: string | null;
         };
@@ -2080,6 +2373,13 @@ export interface components {
             reference: string | null;
             reversal: components["schemas"]["ExpenseReversal"] | null;
         };
+        ExpenseRecurring: {
+            description: string;
+            /** Format: date */
+            period: string;
+            /** Format: uuid */
+            recurringExpenseId: string;
+        };
         ExpenseResponse: {
             amount: string;
             /** Format: uuid */
@@ -2094,6 +2394,7 @@ export interface components {
             id: string;
             overdue: boolean;
             payments: components["schemas"]["ExpensePaymentResponse"][];
+            recurring: components["schemas"]["ExpenseRecurring"] | null;
             /** @enum {string} */
             status: "UNPAID" | "PAID" | "VOID";
             /** Format: uuid */
@@ -2229,6 +2530,9 @@ export interface components {
             /** @enum {string} */
             taxType: "CGST" | "SGST" | "UTGST" | "IGST";
         };
+        LinkRequest: {
+            recurring: components["schemas"]["RecurringLink"] | null;
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -2314,6 +2618,52 @@ export interface components {
             paidOn: string;
             reference: string | null;
             reversal: components["schemas"]["Reversal"] | null;
+        };
+        RecurringBills: {
+            linked: components["schemas"]["ExpenseResponse"][];
+            suggested: components["schemas"]["ExpenseResponse"][];
+        };
+        RecurringExpenseDetails: {
+            amount: string;
+            /** Format: uuid */
+            categoryId: string;
+            description: string;
+            /** Format: date */
+            endsOn: string | null;
+            /** Format: date */
+            firstDueOn: string;
+            /** @enum {string} */
+            frequency: "MONTHLY" | "QUARTERLY" | "YEARLY";
+            /** Format: uuid */
+            vendorId: string | null;
+        };
+        RecurringExpenseResponse: {
+            amount: string;
+            /** Format: uuid */
+            categoryId: string;
+            categoryName: string;
+            description: string;
+            /** Format: date */
+            endsOn: string | null;
+            /** Format: date */
+            firstDueOn: string;
+            /** @enum {string} */
+            frequency: "MONTHLY" | "QUARTERLY" | "YEARLY";
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            nextDueOn: string | null;
+            /** Format: uuid */
+            vendorId: string | null;
+            vendorName: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        RecurringLink: {
+            /** Format: date */
+            period: string | null;
+            /** Format: uuid */
+            recurringExpenseId: string;
         };
         RegisterRequest: {
             displayName: string;

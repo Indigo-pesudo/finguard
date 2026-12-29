@@ -3,7 +3,8 @@ import { FormField, SelectField } from '@/components/FormField'
 import { QueryStatus } from '@/components/QueryStatus'
 import { SubmitForm } from '@/components/SubmitForm'
 import { ContactField } from '@/features/contacts/ContactField'
-import { useCategories, type Expense, type ExpenseDetails } from '@/features/expenses/api'
+import { useCategories, type Expense, type ExpenseDetails, type RecurringLink } from '@/features/expenses/api'
+import { RecurringFields } from '@/features/expenses/RecurringFields'
 import { paidValues } from '@/features/payments/api'
 import { PaidFields } from '@/features/payments/PaidFields'
 import { todayInIndia } from '@/lib/dates'
@@ -23,6 +24,8 @@ export function ExpenseForm({ businessId, initial, submitLabel, pending, error, 
   const categories = useCategories(businessId)
   const [vendorId, setVendorId] = useState(initial?.vendorId ?? '')
   const [paid, setPaid] = useState(false)
+  // Only for a new expense, like the payment. A saved one has its own form for this.
+  const [recurring, setRecurring] = useState<RecurringLink | null>(null)
   const { form, fields } = formErrors(error)
   if (!categories.data) return <QueryStatus error={categories.error} onRetry={() => categories.refetch()} />
   // An archived category stays available for the expense that already has it.
@@ -42,6 +45,7 @@ export function ExpenseForm({ businessId, initial, submitLabel, pending, error, 
           expenseDate: values.expenseDate ?? '',
           dueDate: values.dueDate || null,
           payment: paid ? paidValues(values) : null,
+          recurring,
         })
       }
     >
@@ -106,6 +110,7 @@ export function ExpenseForm({ businessId, initial, submitLabel, pending, error, 
           />
         )}
       </div>
+      {!initial && <RecurringFields businessId={businessId} value={recurring} errors={fields} onChange={setRecurring} />}
       {!initial && (
         <label className="flex items-center gap-2 text-sm font-medium">
           <input type="checkbox" checked={paid} onChange={(event) => setPaid(event.target.checked)} />

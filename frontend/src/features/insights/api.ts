@@ -24,6 +24,19 @@ export const useCheckAlerts = (businessId: string) =>
 export const useDismissAlert = (businessId: string) =>
   useChange((id: string) => apiPost<Alert>(`${alertsPath(businessId)}/${encodeURIComponent(id)}/dismiss`))
 
+export const useCashBalances = (businessId: string, page: number) =>
+  useQuery({
+    queryKey: [...businessKey(businessId), 'cash-balances', page],
+    queryFn: () => apiGet<Schemas['CashBalancePage']>(`${businessPath(businessId)}/cash-balances?page=${page}`),
+    // Never another business's balances.
+    placeholderData: (previous, old) => (old?.queryKey[1] === businessId ? keepPreviousData(previous) : undefined),
+  })
+
+export const useEnterCashBalance = (businessId: string) =>
+  useChange((balance: Schemas['CashBalanceRequest']) =>
+    apiPost<Schemas['CashBalanceResponse']>(`${businessPath(businessId)}/cash-balances`, balance),
+  )
+
 export const useAlertLimits = (businessId: string) =>
   useQuery({
     queryKey: [...businessKey(businessId), 'alert-limits'],

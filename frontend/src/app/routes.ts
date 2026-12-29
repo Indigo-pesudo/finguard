@@ -12,8 +12,12 @@ import { CategoriesPage } from '@/features/expenses/CategoriesPage'
 import { ExpensePage } from '@/features/expenses/ExpensePage'
 import { ExpensesPage } from '@/features/expenses/ExpensesPage'
 import { NewExpensePage } from '@/features/expenses/NewExpensePage'
+import { NewRecurringPage } from '@/features/expenses/NewRecurringPage'
+import { RecurringListPage } from '@/features/expenses/RecurringListPage'
+import { RecurringPage } from '@/features/expenses/RecurringPage'
 import { AlertLimitsPage } from '@/features/insights/AlertLimitsPage'
 import { AlertsPage } from '@/features/insights/AlertsPage'
+import { CashBalancePage } from '@/features/insights/CashBalancePage'
 import { InvoicePage } from '@/features/invoices/InvoicePage'
 import { InvoicesPage } from '@/features/invoices/InvoicesPage'
 import { NewInvoicePage } from '@/features/invoices/NewInvoicePage'
@@ -56,7 +60,11 @@ export const routes: RouteObject[] = [
               { path: 'expenses', Component: ExpensesPage },
               { path: 'expenses/new', Component: NewExpensePage },
               { path: 'expenses/categories', Component: CategoriesPage },
+              { path: 'expenses/recurring', Component: RecurringListPage },
+              { path: 'expenses/recurring/new', Component: NewRecurringPage },
+              { path: 'expenses/recurring/:recurringId', Component: RecurringPage },
               { path: 'expenses/:expenseId', Component: ExpensePage },
+              { path: 'cash-balance', Component: CashBalancePage },
               { path: 'alerts', Component: AlertsPage },
               { path: 'alerts/limits', Component: AlertLimitsPage },
               { path: 'tax-rates', Component: TaxRatesPage },

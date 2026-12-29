@@ -30,6 +30,7 @@ const unpaid = {
   overdue: true,
   payments: [] as unknown[],
   voided: null as unknown,
+  recurring: null as unknown,
   version: 3,
 }
 const paidOn5th = { amount: '12000.00', paidOn: '2026-12-05', method: 'UPI', reference: 'R-1', reversal: null }
@@ -61,6 +62,7 @@ beforeEach(() => {
     { id: 'travel', name: 'Travel', archived: false },
     { id: 'rent', name: 'Rent', archived: true },
   ])
+  answers[`GET ${SHOP}/recurring-expenses`] = ok([])
   answers[`GET ${SHOP}/expenses?page=0`] = ok({ expenses: [unpaid], hasMore: false })
   answers[`GET ${EXPENSE}`] = ok(unpaid)
 })
@@ -111,6 +113,7 @@ test('records a paid expense, and sends the same key again after a lost connecti
     expenseDate: '2026-12-02',
     dueDate: null,
     payment: { paidOn: '2026-12-03', method: 'CASH', reference: null },
+    recurring: null,
   })
 })
 
