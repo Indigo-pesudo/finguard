@@ -316,6 +316,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/alerts/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["LimitsResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    organizationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AlertLimits"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["LimitsResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/alerts/{alertId}/dismiss": {
         parameters: {
             query?: never;
@@ -1824,11 +1888,23 @@ export interface components {
             customers: components["schemas"]["CustomerAging"][];
             total: components["schemas"]["AgingAmounts"];
         };
+        AlertLimits: {
+            delayDays: string;
+            delayInvoices: string;
+            delayMinLate: string;
+            duplicateDays: string;
+            increaseMinAmount: string;
+            increasePercentage: string;
+            largeMinHistory: string;
+            largeMultiple: string;
+        };
         AlertPage: {
             alerts: components["schemas"]["AlertResponse"][];
             hasMore: boolean;
             /** Format: date-time */
             lastCheckedAt: string | null;
+            /** Format: int32 */
+            openCount: number;
         };
         AlertResponse: {
             /** Format: date */
@@ -2129,6 +2205,11 @@ export interface components {
             seller: components["schemas"]["Party"];
             /** @enum {string} */
             sellerGstStatus: "UNREGISTERED" | "REGULAR" | "COMPOSITION";
+        };
+        LimitsResponse: {
+            limits: components["schemas"]["AlertLimits"];
+            /** Format: int64 */
+            version: number;
         };
         Line: {
             description: string;

@@ -1,9 +1,9 @@
 # FinGuard
 
 Invoicing-led finance management for small businesses in India: invoices, payments,
-expenses and, later, explainable alerts and cash-flow forecasts.
+expenses, explainable alerts and, later, cash-flow forecasts.
 
-> **Status: MVP complete.** Later phases may add alerts and forecasts. FinGuard is not hosted anywhere: you run it on
+> **Status: MVP complete.** Alerts were added after it, and forecasts may follow. FinGuard is not hosted anywhere: you run it on
 > your own computer.
 
 FinGuard is a learning project. It is not GST-compliant accounting software and must not
@@ -15,6 +15,7 @@ be used with real financial data.
 - **Payments** that can cover several invoices, and are reversed instead of deleted
 - **Expenses** by category, with their due dates
 - **A dashboard** of what came in, what went out and what is still owed
+- **Alerts** about unusual expenses, late customers and possible duplicates, each with its reason
 - **Several businesses**, with Owner, Accountant and Viewer roles, and a log of who changed what
 
 ## Try it
@@ -43,6 +44,7 @@ Only your own computer can reach it.
 6. **Expenses:** record one, then mark it as paid.
 7. **Dashboard:** compare the figures with what you entered.
 8. **Payments:** open the payment and reverse it. The dashboard now lists it under Corrections.
+9. **Alerts:** record the same expense twice for one vendor, then choose **Check now**.
 
 To see the roles, create a second account in a private window and add its email under **Members**.
 
@@ -143,7 +145,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Each run creates five accounts, and one address can create 20 in 15 minutes. After more than that, delete the demo's data.
+Each run creates six accounts, and one address can create 20 in 15 minutes. After more than that, delete the demo's data.
 
 ## Database changes
 

@@ -3,6 +3,7 @@ package com.finguard.insights.internal;
 import com.finguard.identity.CurrentUser;
 import com.finguard.insights.internal.AlertResponse.AlertPage;
 import com.finguard.insights.internal.AlertResponse.CheckResult;
+import com.finguard.insights.internal.AlertResponse.LimitsResponse;
 import com.finguard.organization.Permission;
 import com.finguard.organization.RequiresPermission;
 import jakarta.validation.constraints.Max;
@@ -12,6 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,6 +40,19 @@ class AlertController {
     @RequiresPermission(Permission.MANAGE_ALERTS)
     CheckResult check(@PathVariable UUID organizationId) {
         return alerts.check(organizationId);
+    }
+
+    @GetMapping("/limits")
+    @RequiresPermission(Permission.VIEW_ALERTS)
+    LimitsResponse limits(@PathVariable UUID organizationId) {
+        return alerts.limits(organizationId);
+    }
+
+    @PutMapping("/limits")
+    @RequiresPermission(Permission.EDIT_ALERT_LIMITS)
+    LimitsResponse updateLimits(@PathVariable UUID organizationId, @AuthenticationPrincipal CurrentUser user,
+            @RequestParam long version, @RequestBody AlertLimits body) {
+        return alerts.updateLimits(organizationId, user.id(), version, body);
     }
 
     @PostMapping("/{alertId}/dismiss")

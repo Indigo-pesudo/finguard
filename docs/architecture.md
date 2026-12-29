@@ -185,7 +185,7 @@ The interface may preview totals, but the backend's calculation is always final.
 - `audit_events`: who, when, action, record, before/after summary
 
 **Alerts**
-- `alert_settings`: one row per business with its thresholds and last check
+- `alert_settings`: one row per business with its thresholds, their version and the last check
 - `anomaly_alerts`: rule, fingerprint, record, evidence, status, and who dismissed it ([decision record 12](adr/0012-anomaly-alerts.md))
 
 **Added later:** `cash_balance_snapshots`, `recurring_expenses`, and `settlement_adjustments` for TDS and credit notes.
@@ -477,6 +477,7 @@ Base path: `/api/v1`
 - `GET /organizations/{orgId}/reports/receivables-aging` (always as of today)
 - `GET /organizations/{orgId}/alerts?status=OPEN&page=0`; `POST /organizations/{orgId}/alerts/check`
 - `POST /organizations/{orgId}/alerts/{id}/dismiss`
+- `GET, PUT /organizations/{orgId}/alerts/limits` (`PUT` is Owner only and sends the version it is based on)
 - `GET /organizations/{orgId}/audit-events` (Owner)
 
 Example payment:
@@ -525,7 +526,7 @@ Defaults below are starting points, adjustable per business.
 - **Repeated delay:** at least 3 of a customer's last 5 paid invoices were over 7 days late.
 - **Possible duplicate expense:** same vendor and amount within 3 days.
 
-Each alert stores its rule, evidence and comparison value. A unique fingerprint prevents repeats, and users can dismiss alerts. Checks run on demand, and daily once Phase 8B is finished. [Decision record 12](adr/0012-anomaly-alerts.md) gives the exact limits.
+Each alert stores its rule, evidence and comparison value. A unique fingerprint prevents repeats, and users can dismiss alerts. Checks run daily and on demand. [Decision record 12](adr/0012-anomaly-alerts.md) gives the exact limits.
 
 **Example:** "₹42,000 is 3.5× your usual ₹12,000 Travel expense, based on 14 expenses."
 

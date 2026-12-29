@@ -24,6 +24,7 @@ export function BusinessLayout() {
     { to: 'invoices', label: 'Invoices' },
     { to: 'payments', label: 'Payments' },
     { to: 'expenses', label: 'Expenses' },
+    { to: 'alerts', label: 'Alerts' },
     { to: 'contacts', label: 'Contacts' },
     { to: 'tax-rates', label: 'Tax rates' },
     { to: 'members', label: 'Members' },

@@ -1,6 +1,7 @@
 package com.finguard.shared;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
@@ -16,6 +17,11 @@ public final class BusinessDates {
 
     public static LocalDate today(Clock clock) {
         return LocalDate.ofInstant(clock.instant(), INDIA);
+    }
+
+    /** Midnight in India, when the day begins. */
+    public static Instant startOfDay(LocalDate date) {
+        return date.atStartOfDay(INDIA).toInstant();
     }
 
     /** Catches typing mistakes such as the year 0206. */
